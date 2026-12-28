@@ -258,7 +258,7 @@
     try {
       const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=ar&accept-language=es&bounded=1&viewbox=' + CABA.viewbox + '&q=' + encodeURIComponent(q);
       const r = await fetch(u, { headers: { Accept: 'application/json' } });
-      const res = r.ok ? await r.json() : [];
+      const res = (r.ok ? await r.json() : []).filter(x => barrioEn(+x.lat, +x.lon) >= 0); // solo dentro de la Ciudad
       if (!res.length) { ul.innerHTML = '<li class="msg">No encontré esa dirección dentro de la Ciudad. Probá con calle y altura, por ejemplo "Rivadavia 4500".</li>'; return; }
       ul.innerHTML = '';
       res.forEach(x => {
