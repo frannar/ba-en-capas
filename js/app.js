@@ -102,11 +102,10 @@
   } catch (e) { base = null; }
   if (!base) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 19, attribution: 'Esri, HERE, Garmin, © colaboradores de OpenStreetMap' }).addTo(map);
   if (vista) map.setView([vista[0], vista[1]], vista[2]); else map.fitBounds([[-34.705, -58.531], [-34.527, -58.335]], { padding: [10, 10] });
-  map.createPane('barrios').style.zIndex = 350;
-  map.createPane('lineas').style.zIndex = 420;
+  const pl = map.createPane('lineas'); pl.style.zIndex = 390; pl.style.pointerEvents = 'none';
 
   const polys = B.map((b, i) => {
-    const p = L.geoJSON(b.f, { pane: 'barrios', style: { weight: 1, color: '#fff', opacity: .9, fillOpacity: 0.62 } }).addTo(map);
+    const p = L.geoJSON(b.f, { style: { weight: 1, color: '#fff', opacity: .9, fillOpacity: 0.62 } }).addTo(map);
     p.on('click', e => elegir(e.latlng.lat, e.latlng.lng, i));
     p.bindTooltip(() => tooltip(i), { sticky: true });
     return p;
@@ -175,7 +174,7 @@
       if (c.id === 'hospitales') m = L.marker([y, x], { icon: L.divIcon({ className: '', html: '<div class="hx">H</div>', iconSize: [14, 14] }) });
       else {
         const l = c.id === 'subte' ? subteDe(p.d) : null;
-        m = L.circleMarker([y, x], { pane: c.id === 'subte' ? 'lineas' : 'overlayPane', radius: c.id === 'subte' ? 5 : 4, color: '#fff', weight: 1.5, fillColor: l ? SUBTE[l] : colorCapa(c), fillOpacity: 1 });
+        m = L.circleMarker([y, x], { pane: 'overlayPane', radius: c.id === 'subte' ? 5 : 4, color: '#fff', weight: 1.5, fillColor: l ? SUBTE[l] : colorCapa(c), fillOpacity: 1 });
       }
       m.bindPopup(`<b>${esc(p.n || c.label)}</b>${p.d ? '<br>' + esc(c.id === 'subte' ? 'Línea ' + (subteDe(p.d) || p.d) : p.d) : ''}${p.e ? '<br><span class="muted">' + esc(p.e) + '</span>' : ''}`);
       m.addTo(g);
