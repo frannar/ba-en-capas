@@ -146,9 +146,10 @@
    "tema": "Comercio",
    "label": "Bancos",
    "modo": "puntos",
-   "n": 783,
+   "n": 796,
    "fuente": "https://data.buenosaires.gob.ar/dataset/bancos",
-   "recurso": "bancos.csv"
+   "recurso": "bancos.csv",
+   "archivo": "bancos.geojson"
   },
   {
    "id": "cajeros",
