@@ -1,12 +1,12 @@
 {
- "actualizado": "2026-12-27",
+ "actualizado": "2026-12-28",
  "capas": [
   {
    "id": "subte",
    "tema": "Transporte",
    "label": "Estaciones de subte",
    "archivo": "subte.geojson",
-   "n": 90,
+   "n": 89,
    "fuente": "https://data.buenosaires.gob.ar/dataset/subte-estaciones"
   },
   {
@@ -16,6 +16,14 @@
    "archivo": "tren.geojson",
    "n": 43,
    "fuente": "https://data.buenosaires.gob.ar/dataset/estaciones-ferrocarril"
+  },
+  {
+   "id": "ecobici",
+   "tema": "Transporte",
+   "label": "Estaciones de Ecobici",
+   "archivo": "ecobici.geojson",
+   "n": 471,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/estaciones-bicicletas-publicas"
   },
   {
    "id": "hospitales",
@@ -32,6 +40,54 @@
    "archivo": "cesac.geojson",
    "n": 50,
    "fuente": "https://data.buenosaires.gob.ar/dataset/centros-salud-accion-comunitaria-cesac"
+  },
+  {
+   "id": "farmacias",
+   "tema": "Salud",
+   "label": "Farmacias",
+   "archivo": "farmacias.geojson",
+   "n": 1236,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/farmacias"
+  },
+  {
+   "id": "escuelas",
+   "tema": "Gente",
+   "label": "Escuelas",
+   "archivo": "escuelas.geojson",
+   "n": 2746,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/establecimientos-educativos"
+  },
+  {
+   "id": "bibliotecas",
+   "tema": "Gente",
+   "label": "Bibliotecas",
+   "archivo": "bibliotecas.geojson",
+   "n": 58,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/bibliotecas"
+  },
+  {
+   "id": "verdes",
+   "tema": "Ambiente",
+   "label": "Espacios verdes",
+   "archivo": "verdes.geojson",
+   "n": 2173,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/espacios-verdes"
+  },
+  {
+   "id": "puntosverdes",
+   "tema": "Ambiente",
+   "label": "Puntos verdes (reciclaje)",
+   "archivo": "puntosverdes.geojson",
+   "n": 17,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/puntos-verdes"
+  },
+  {
+   "id": "comisarias",
+   "tema": "Seguridad",
+   "label": "Comisarías",
+   "archivo": "comisarias.geojson",
+   "n": 75,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/comisarias-policia-ciudad"
   }
  ]
 }
