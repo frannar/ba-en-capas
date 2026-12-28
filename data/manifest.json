@@ -6,7 +6,7 @@
    "tema": "Transporte",
    "label": "Estaciones de subte",
    "archivo": "subte.geojson",
-   "n": 89,
+   "n": 90,
    "fuente": "https://data.buenosaires.gob.ar/dataset/subte-estaciones"
   },
   {
