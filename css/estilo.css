@@ -69,3 +69,5 @@ footer a{color:inherit}
 .grupo{margin-bottom:8px}
 .gt{font-size:12px;font-weight:700;color:var(--mute);margin:6px 0 4px;text-transform:uppercase;letter-spacing:.04em}
 .chips .n{font-size:12px;color:var(--mute)}
+.base{filter:grayscale(1) contrast(.9) brightness(1.05)}
+@media(prefers-color-scheme:dark){.base{filter:grayscale(1) invert(1) contrast(.85) brightness(.9)}}

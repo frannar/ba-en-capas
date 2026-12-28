@@ -68,9 +68,9 @@
   // ---------- mapa
   const map = L.map('map', { preferCanvas: true, minZoom: 11, maxZoom: 19, zoomSnap: 0.5, maxBounds: [[-34.80, -58.66], [-34.43, -58.22]] });
   const oscuro = matchMedia('(prefers-color-scheme: dark)').matches;
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (oscuro ? 'dark_all' : 'light_all') + '/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd', maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, className: 'base',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>'
   }).addTo(map);
   if (vista) map.setView([vista[0], vista[1]], vista[2]); else map.fitBounds([[-34.705, -58.531], [-34.527, -58.335]]);
   map.createPane('barrios').style.zIndex = 350;
@@ -292,7 +292,7 @@
 
   // ---------- pie
   const fecha = man.actualizado ? new Date(man.actualizado + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  $('pie').innerHTML = `Datos de la Ciudad: <a href="https://data.buenosaires.gob.ar/">BA Data</a>, Gobierno de la Ciudad de Buenos Aires, licencia CC-BY 2.5 AR (${capas.map(c => `<a href="${esc(c.fuente)}">${esc(c.label)}</a>`).join(', ')})${fecha ? ', actualizados el ' + fecha : ''}. Mapa base y capas en vivo: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, con mapa de <a href="https://carto.com/attributions">CARTO</a>, búsqueda de <a href="https://nominatim.org/">Nominatim</a> y consultas de <a href="https://overpass-api.de/">Overpass</a>. Contornos de barrio simplificados y superficies aproximadas.`;
+  $('pie').innerHTML = `Datos de la Ciudad: <a href="https://data.buenosaires.gob.ar/">BA Data</a>, Gobierno de la Ciudad de Buenos Aires, licencia CC-BY 2.5 AR (${capas.map(c => `<a href="${esc(c.fuente)}">${esc(c.label)}</a>`).join(', ')})${fecha ? ', actualizados el ' + fecha : ''}. Mapa base y capas en vivo: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, búsqueda de <a href="https://nominatim.org/">Nominatim</a> y consultas de <a href="https://overpass-api.de/">Overpass</a>. Contornos de barrio simplificados y superficies aproximadas.`;
 
   // ---------- arranque
   mostrarCapas(); pintar();

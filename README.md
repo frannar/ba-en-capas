@@ -24,5 +24,5 @@ y abrir http://localhost:8000.
 ## Fuentes y licencias
 
 - Datos de la Ciudad: BA Data, Gobierno de la Ciudad de Buenos Aires, licencia CC-BY 2.5 AR.
-- Mapa base: © colaboradores de OpenStreetMap, con estilo de CARTO.
+- Mapa base: © colaboradores de OpenStreetMap.
 - Búsqueda: Nominatim. Capas en vivo: Overpass API.
