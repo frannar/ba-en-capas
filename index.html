@@ -3,48 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Buenos Aires en capas</title>
-<meta name="description" content="Mapa de capas de la Ciudad de Buenos Aires: barrios pintados según datos abiertos, búsqueda por dirección y comercios, gastronomía y servicios de OpenStreetMap en vivo.">
+<title>Buenos Aires en capas · Datos de la Ciudad por barrio</title>
+<meta name="description" content="Datos abiertos de la Ciudad de Buenos Aires por barrio: población, comercio, transporte, salud, educación, ambiente y seguridad, con mapa, rankings y comparaciones.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/estilo.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="css/estilo.css?v=5">
 </head>
 <body>
-<header>
-<h1>Buenos Aires en capas</h1>
-<p class="lede">Buscá una dirección o tocá el mapa para ver la ficha de esa zona. Pintá los 48 barrios con un dato, prendé capas de la Ciudad y, de cerca, mirá lo que hay en cada cuadra según OpenStreetMap.</p>
-<form id="buscar" class="search" role="search">
-<label for="q" class="lab">Dirección o lugar</label>
-<div class="sbox"><input id="q" name="q" type="search" autocomplete="street-address" placeholder="Ej.: Corrientes 3400"><button type="submit">Buscar</button></div>
-<ul id="resultados" class="results" aria-live="polite"></ul>
-</form>
-</header>
-<main>
-<div class="layout">
-<div>
-<div id="map" role="application" aria-label="Mapa de la Ciudad de Buenos Aires"></div>
-<div class="legend" id="legend"></div>
-<label class="lab" for="pintar">Pintar barrios por</label>
-<select id="pintar" class="sel"></select>
-<label class="tog"><input type="checkbox" id="porkm"> Por km² (densidad)</label>
-<div class="lab">Capas de la Ciudad</div>
-<div id="chips"></div>
-<div class="lab">En vivo, de OpenStreetMap <span class="hint" id="vivoHint">Acercate al mapa para verlas</span></div>
-<div class="chips" id="vivo"></div>
-<p class="estado" id="estado" aria-live="polite"></p>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <strong>Buenos Aires en capas</strong>
+      <span>Datos abiertos de la Ciudad, barrio por barrio</span>
+    </div>
+    <form id="buscar" class="search" role="search" autocomplete="off">
+      <label for="q" class="sr">Buscar una dirección</label>
+      <input id="q" type="search" placeholder="Buscar una dirección, por ejemplo Corrientes 3400">
+      <button type="submit">Buscar</button>
+      <ul id="resultados" class="results" aria-live="polite"></ul>
+    </form>
+  </header>
+
+  <aside class="panel">
+    <section class="color">
+      <label for="pintar" class="lab">Colorear barrios por</label>
+      <select id="pintar"></select>
+      <div class="medida" id="medida" role="group" aria-label="Medida"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="zona" aria-selected="true">Zona</button>
+      <button role="tab" data-tab="ranking">Ranking</button>
+      <button role="tab" data-tab="capas">Capas</button>
+      <button role="tab" data-tab="datos">Datos</button>
+    </nav>
+    <div class="tab" id="tab-zona"><div id="card"></div></div>
+    <div class="tab" id="tab-ranking" hidden><div id="ranking"></div></div>
+    <div class="tab" id="tab-capas" hidden>
+      <div id="chips"></div>
+      <div class="grupo">
+        <div class="gt">En vivo, de OpenStreetMap</div>
+        <p class="hint" id="vivoHint"></p>
+        <div id="vivo"></div>
+        <p class="estado" id="estado" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="tab" id="tab-datos" hidden><div id="temas"></div><footer id="pie"></footer></div>
+  </aside>
+
+  <main id="map" aria-label="Mapa de la Ciudad de Buenos Aires"></main>
 </div>
-<div class="card" id="card"><div class="empty">Buscá una dirección o tocá un barrio del mapa para ver su ficha.</div></div>
-</div>
-<section class="cat">
-<h2>Qué datos hay</h2>
-<p class="note">Las capas marcadas como cargadas ya están en el mapa. Las de la Ciudad se actualizan solas una vez por semana desde BA Data. Las demás existen y van entrando de a poco.</p>
-<div class="grid" id="temas"></div>
-</section>
-</main>
-<footer id="pie"></footer>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/app.js?v=4"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

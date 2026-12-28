@@ -4,48 +4,76 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dist = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 6371000; };
   const walk = m => Math.max(1, Math.round(m * 1.3 / 75)); // línea recta × 1,3, a 75 m por minuto
-  const fmt = (v, dec) => v.toLocaleString('es-AR', { maximumFractionDigits: dec || 0, minimumFractionDigits: dec || 0 });
+  const fmt = (v, dec) => v == null || !isFinite(v) ? '–' : v.toLocaleString('es-AR', { maximumFractionDigits: dec || 0, minimumFractionDigits: dec || 0 });
+  const auto = v => v == null ? '–' : Math.abs(v) >= 100 ? fmt(v) : Math.abs(v) >= 10 ? fmt(v, 1) : fmt(v, 2);
 
   const SUBTE = { A: '#18a9d6', B: '#e30613', C: '#0067b1', D: '#00965e', E: '#6c2c91', H: '#f2c200' };
-  const COLORES = { subte: '#111', tren: '#5b5b5b', hospitales: '#c8102e', cesac: '#00965e', ecobici: '#f28c00', farmacias: '#0f9d58', escuelas: '#1f5fbf', bibliotecas: '#8a5a00', verdes: '#3a8f2b', puntosverdes: '#6aa84f', comisarias: '#24408e' };
-  const PALETA = ['#1f5fbf', '#f28c00', '#6c2c91', '#0f9d58', '#8a5a00', '#c2185b'];
-  const RAMP = ['#fde3e6', '#f7a8b2', '#ef6b7d', '#e4002b', '#8e0019'];
+  const TEMA_COLOR = { Transporte: '#334155', Salud: '#c2410c', Educación: '#7c3aed', Cultura: '#be185d', Deporte: '#0e7490', Comercio: '#1d4ed8', Inmuebles: '#a16207', Ambiente: '#15803d', Seguridad: '#475569', Gente: '#0f766e' };
+  const RAMP = ['#e8f1f8', '#b9d4ea', '#7fb1d6', '#3f86bd', '#1b5a96'];
   const VIVO = [
-    { id: 'comercios', label: 'Comercios', color: '#1f5fbf', q: 'nwr["shop"]' },
-    { id: 'gastro', label: 'Gastronomía', color: '#f28c00', q: 'nwr["amenity"~"^(restaurant|cafe|bar|fast_food|ice_cream|pub)$"]' },
-    { id: 'farmacias_osm', label: 'Farmacias', color: '#0f9d58', q: 'nwr["amenity"="pharmacy"]' },
-    { id: 'bancos', label: 'Bancos y cajeros', color: '#24408e', q: 'nwr["amenity"~"^(bank|atm)$"]' },
-    { id: 'educacion', label: 'Escuelas y jardines', color: '#6c2c91', q: 'nwr["amenity"~"^(school|kindergarten|college|university)$"]' },
-    { id: 'verde_osm', label: 'Plazas y parques', color: '#3a8f2b', q: 'nwr["leisure"~"^(park|garden|playground)$"]' }
+    { id: 'comercios', label: 'Comercios', color: '#1d4ed8', q: 'nwr["shop"]' },
+    { id: 'gastro', label: 'Gastronomía', color: '#c2410c', q: 'nwr["amenity"~"^(restaurant|cafe|bar|fast_food|ice_cream|pub)$"]' },
+    { id: 'farmacias_osm', label: 'Farmacias', color: '#15803d', q: 'nwr["amenity"="pharmacy"]' },
+    { id: 'bancos_osm', label: 'Bancos y cajeros', color: '#334155', q: 'nwr["amenity"~"^(bank|atm)$"]' },
+    { id: 'educacion', label: 'Escuelas y jardines', color: '#7c3aed', q: 'nwr["amenity"~"^(school|kindergarten|college|university)$"]' },
+    { id: 'verde_osm', label: 'Plazas y parques', color: '#15803d', q: 'nwr["leisure"~"^(park|garden|playground)$"]' }
   ];
   const ZOOM_VIVO = 15;
   const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-  const CABA = { viewbox: '-58.531,-34.527,-58.335,-34.705' };
+  const VIEWBOX = '-58.531,-34.527,-58.335,-34.705';
 
   // ---------- datos
   const get = f => fetch('data/' + f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
-  let man, barriosGJ, stats, lineas;
+  let man, barriosGJ, stats, lineas, grupos;
   try {
-    [man, barriosGJ, stats, lineas] = await Promise.all([get('manifest.json'), get('barrios.geojson'), get('barrios_stats.json'), get('subte_lineas.geojson').catch(() => null)]);
+    [man, barriosGJ, stats, lineas, grupos] = await Promise.all([get('manifest.json'), get('barrios.geojson'), get('barrios_stats.json'),
+      get('subte_lineas.geojson').catch(() => null), get('grupos.json').catch(() => ({}))]);
   } catch (e) {
-    $('card').innerHTML = '<div class="empty">No pude cargar los datos del mapa. Probá recargar la página.</div>';
+    $('card').innerHTML = '<p class="empty">No pude cargar los datos. Probá recargar la página.</p>';
     return;
   }
-  const capas = man.capas;
+  const capas = man.capas.map(c => Object.assign({ modo: c.archivo ? 'puntos' : 'conteo' }, c));
+  const capaPorId = Object.fromEntries(capas.map(c => [c.id, c]));
   const capaData = {};
-  const color = (c, i) => COLORES[c.id] || PALETA[i % PALETA.length];
   const B = barriosGJ.features.map(f => ({ n: f.properties.nombre, c: f.properties.comuna, s: stats[f.properties.nombre] || {}, f }));
+  const hayPob = B.some(b => b.s.poblacion > 0);
+  const area = b => b.s.area || 0;
+  const pob = b => b.s.poblacion || 0;
+  const sumB = k => B.reduce((t, b) => t + (b.s[k] || 0), 0);
 
-  const IND = capas.map(c => ({ id: c.id, label: c.label, unit: c.label.toLowerCase() }))
-    .concat([{ id: 'area', label: 'Superficie', unit: 'km²', dec: 1, noDens: true }]);
+  // indicadores: cada capa + superficie
+  const IND = capas.filter(c => B.some(b => b.s[c.id] != null)).map(c => ({
+    id: c.id, label: c.label, tema: c.tema, modo: c.modo, unidad: c.unidad,
+    medidas: c.modo === 'mediana' ? ['valor'] : c.id === 'poblacion' ? ['total', 'km2'] : hayPob ? ['total', 'km2', 'hab'] : ['total', 'km2']
+  }));
+  IND.push({ id: 'area', label: 'Superficie', tema: 'Barrio', modo: 'area', unidad: 'km²', medidas: ['valor'] });
+  const MEDIDA = { total: 'Total', km2: 'Por km²', hab: 'Cada 10.000 hab.', valor: 'Valor' };
+  const crudo = (i, b) => i.id === 'area' ? area(b) : b.s[i.id];
+  function valor(i, b, m) {
+    const v = crudo(i, b);
+    if (v == null) return null;
+    if (m === 'km2') return area(b) ? v / area(b) : null;
+    if (m === 'hab') return pob(b) ? v / pob(b) * 10000 : null;
+    return v;
+  }
+  function ciudad(i, m) { // valor de la Ciudad entera, comparable con el del barrio
+    if (i.modo === 'mediana') { const vs = B.map(b => crudo(i, b)).filter(v => v != null).sort((a, b) => a - b); return vs.length ? vs[Math.floor(vs.length / 2)] : null; }
+    if (i.id === 'area') return sumB('area') / B.length;
+    const t = sumB(i.id);
+    if (m === 'km2') return t / sumB('area');
+    if (m === 'hab') return sumB('poblacion') ? t / sumB('poblacion') * 10000 : null;
+    return t / B.length;
+  }
+  const unidadDe = (i, m) => m === 'km2' ? (i.id === 'poblacion' ? 'hab. por km²' : 'por km²') : m === 'hab' ? 'cada 10.000 hab.' : (i.unidad || '');
 
-  // ---------- estado (se guarda en la dirección de la página)
-  const state = { pintar: IND[0].id, km: false, on: new Set(['subte']), vivo: new Set(), sel: null, pt: null };
+  // ---------- estado en la dirección
+  const def = IND.find(i => i.id === 'poblacion') || IND[0];
+  const state = { pintar: def.id, medida: def.medidas.includes('km2') ? 'km2' : def.medidas[0], on: new Set(), vivo: new Set(), sel: null, pt: null, tab: 'zona' };
   function leerHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    if (IND.some(i => i.id === h.get('pintar'))) state.pintar = h.get('pintar');
-    state.km = h.get('km') === '1';
-    if (h.has('capas')) state.on = new Set(h.get('capas').split(',').filter(id => capas.some(c => c.id === id)));
+    const i = IND.find(x => x.id === h.get('pintar'));
+    if (i) { state.pintar = i.id; state.medida = i.medidas.includes(h.get('m')) ? h.get('m') : i.medidas[0]; }
+    if (h.has('capas')) state.on = new Set(h.get('capas').split(',').filter(id => capaPorId[id] && capaPorId[id].archivo));
     if (h.has('vivo')) state.vivo = new Set(h.get('vivo').split(',').filter(id => VIVO.some(v => v.id === id)));
     const p = (h.get('p') || '').split(',').map(Number);
     if (p.length === 2 && p.every(isFinite)) state.pt = p;
@@ -53,12 +81,10 @@
     return v.length === 3 && v.every(isFinite) ? v : null;
   }
   function guardarHash() {
-    const c = map.getCenter();
-    const h = new URLSearchParams();
+    const c = map.getCenter(), h = new URLSearchParams();
     h.set('v', [c.lat.toFixed(5), c.lng.toFixed(5), map.getZoom()].join(','));
-    h.set('pintar', state.pintar);
-    if (state.km) h.set('km', '1');
-    h.set('capas', [...state.on].join(','));
+    h.set('pintar', state.pintar); h.set('m', state.medida);
+    if (state.on.size) h.set('capas', [...state.on].join(','));
     if (state.vivo.size) h.set('vivo', [...state.vivo].join(','));
     if (state.pt) h.set('p', state.pt.map(x => x.toFixed(5)).join(','));
     history.replaceState(null, '', '#' + h.toString().replace(/%2C/g, ','));
@@ -66,98 +92,117 @@
   const vista = leerHash();
 
   // ---------- mapa
-  const map = L.map('map', { preferCanvas: true, minZoom: 11, maxZoom: 19, zoomSnap: 0.5, maxBounds: [[-34.80, -58.66], [-34.43, -58.22]] });
-  const oscuro = matchMedia('(prefers-color-scheme: dark)').matches;
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, className: 'base',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>'
-  }).addTo(map);
-  if (vista) map.setView([vista[0], vista[1]], vista[2]); else map.fitBounds([[-34.705, -58.531], [-34.527, -58.335]]);
+  const map = L.map('map', { preferCanvas: true, minZoom: 11, maxZoom: 19, zoomSnap: 0.5, zoomControl: false, maxBounds: [[-34.80, -58.66], [-34.43, -58.22]] });
+  L.control.zoom({ position: 'topright' }).addTo(map);
+  let base = null;
+  try {
+    if (L.maplibreGL && window.maplibregl && maplibregl.supported && maplibregl.supported()) {
+      base = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Datos de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    }
+  } catch (e) { base = null; }
+  if (!base) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Esri, HERE, Garmin, © colaboradores de OpenStreetMap' }).addTo(map);
+  if (vista) map.setView([vista[0], vista[1]], vista[2]); else map.fitBounds([[-34.705, -58.531], [-34.527, -58.335]], { padding: [10, 10] });
   map.createPane('barrios').style.zIndex = 350;
   map.createPane('lineas').style.zIndex = 420;
 
   const polys = B.map((b, i) => {
-    const p = L.geoJSON(b.f, { pane: 'barrios', style: { weight: 1, color: '#fff', fillOpacity: 0.55 } }).addTo(map);
+    const p = L.geoJSON(b.f, { pane: 'barrios', style: { weight: 1, color: '#fff', opacity: .9, fillOpacity: 0.62 } }).addTo(map);
     p.on('click', e => elegir(e.latlng.lat, e.latlng.lng, i));
-    p.bindTooltip(b.n, { sticky: true });
+    p.bindTooltip(() => tooltip(i), { sticky: true });
     return p;
   });
   map.on('click', e => { if (barrioEn(e.latlng.lat, e.latlng.lng) < 0) elegir(e.latlng.lat, e.latlng.lng, -1); });
   const etiquetas = L.layerGroup();
   B.forEach((b, i) => L.marker(polys[i].getBounds().getCenter(), { icon: L.divIcon({ className: 'blabel', html: esc(b.n), iconSize: null }), interactive: false, keyboard: false }).addTo(etiquetas));
-  const verEtiquetas = () => { const z = map.getZoom(); (z >= 13 && z < 16) ? etiquetas.addTo(map) : etiquetas.remove(); };
+  const verEtiquetas = () => { const z = map.getZoom(); (z >= 12.5 && z < 15.5) ? etiquetas.addTo(map) : etiquetas.remove(); };
   map.on('zoomend', verEtiquetas); verEtiquetas();
 
   function dentro(x, y, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [x1, y1] = ring[i], [x2, y2] = ring[j]; if ((y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) c = !c; } return c; }
-  function barrioEn(lat, lon) {
-    return B.findIndex(b => { const g = b.f.geometry; const ps = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]; return ps.some(p => dentro(lon, lat, p[0])); });
-  }
+  function barrioEn(lat, lon) { return B.findIndex(b => { const g = b.f.geometry; return (g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]).some(p => dentro(lon, lat, p[0])); }); }
 
-  // ---------- pintar barrios
+  // ---------- colorear barrios (cortes por quintiles)
   const ind = () => IND.find(i => i.id === state.pintar);
-  const valor = (i, b) => { const v = i.id === 'area' ? (b.s.area || 0) : (b.s[i.id] || 0); return state.km && !i.noDens && b.s.area ? v / b.s.area : v; };
-  const puesto = (i, b) => 1 + B.filter(x => valor(i, x) > valor(i, b)).length;
+  let cortes = [];
+  function clase(v) { if (v == null) return -1; let k = 0; while (k < cortes.length && v > cortes[k]) k++; return k; }
+  function puesto(i, b, m) { const v = valor(i, b, m); if (v == null) return null; return 1 + B.filter(x => (valor(i, x, m) ?? -Infinity) > v).length; }
+  function tooltip(k) { const i = ind(), v = valor(i, B[k], state.medida); return `<b>${esc(B[k].n)}</b><br>${esc(i.label)}: ${auto(v)} ${esc(unidadDe(i, state.medida))}`; }
   function pintar() {
-    const i = ind(), vals = B.map(b => valor(i, b)), max = Math.max(...vals) || 1;
+    const i = ind(), m = state.medida;
+    const vals = B.map(b => valor(i, b, m)), ok = vals.filter(v => v != null).sort((a, b) => a - b);
+    cortes = [1, 2, 3, 4].map(q => ok[Math.min(ok.length - 1, Math.floor(ok.length * q / 5))]);
     B.forEach((b, k) => {
-      const v = vals[k], cls = v <= 0 ? -1 : Math.min(4, Math.floor(v / max * 5));
-      polys[k].setStyle({ fillColor: cls < 0 ? (oscuro ? '#2a2a2a' : '#ececec') : RAMP[cls], weight: state.sel === k ? 3 : 1, color: state.sel === k ? '#111' : '#fff' });
+      const c = clase(vals[k]);
+      polys[k].setStyle({ fillColor: c < 0 ? '#e5e7eb' : RAMP[c], weight: state.sel === k ? 2.5 : 1, color: state.sel === k ? '#111827' : '#fff' });
       if (state.sel === k) polys[k].bringToFront();
     });
-    const dec = state.km && !i.noDens ? 1 : (i.dec || 0);
-    $('legend').innerHTML = `<span>0</span><span class="bar">${RAMP.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${fmt(max, dec)} ${esc(i.unit)}${state.km && !i.noDens ? ' por km²' : ''}</span>`;
-    $('pintar').value = state.pintar;
-    $('porkm').checked = state.km; $('porkm').disabled = !!i.noDens;
+    const ticks = [ok[0]].concat(cortes, [ok[ok.length - 1]]);
+    $('legend').innerHTML = `<div class="bar">${RAMP.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="ticks">${[ticks[0], ticks[2], ticks[4], ticks[5]].map(auto).map(t => `<span>${t}</span>`).join('')}</div><div class="cap">${esc(i.label)}${unidadDe(i, m) ? ', ' + esc(unidadDe(i, m)) : ''}. Cada color agrupa un quinto de los barrios.</div>`;
+    $('pintar').value = i.id;
+    $('medida').innerHTML = ['total', 'km2', 'hab', 'valor'].filter(x => i.medidas.includes(x)).map(x => `<button type="button" data-m="${x}" aria-pressed="${x === m}">${MEDIDA[x]}</button>`).join('');
+    $('medida').querySelectorAll('button').forEach(bt => bt.onclick = () => { state.medida = bt.dataset.m; pintar(); render(); guardarHash(); });
+    ranking();
   }
   const temasDe = {};
-  capas.forEach(c => (temasDe[c.tema] = temasDe[c.tema] || []).push(c));
-  $('pintar').innerHTML = Object.entries(temasDe).map(([t, cs]) => `<optgroup label="${esc(t)}">${cs.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('')}</optgroup>`).join('') + '<optgroup label="Barrio"><option value="area">Superficie</option></optgroup>';
-  $('pintar').onchange = e => { state.pintar = e.target.value; pintar(); ficha(); guardarHash(); };
-  $('porkm').onchange = e => { state.km = e.target.checked; pintar(); ficha(); guardarHash(); };
+  IND.forEach(i => (temasDe[i.tema] = temasDe[i.tema] || []).push(i));
+  $('pintar').innerHTML = Object.entries(temasDe).map(([t, is]) => `<optgroup label="${esc(t)}">${is.map(i => `<option value="${esc(i.id)}">${esc(i.label)}</option>`).join('')}</optgroup>`).join('');
+  $('pintar').onchange = e => { const i = IND.find(x => x.id === e.target.value); state.pintar = i.id; if (!i.medidas.includes(state.medida)) state.medida = i.medidas.includes('hab') ? 'hab' : i.medidas[0]; pintar(); render(); guardarHash(); };
 
-  // ---------- capas de la Ciudad
+  // ---------- ranking de los 48 barrios
+  function ranking() {
+    const i = ind(), m = state.medida;
+    const rows = B.map((b, k) => ({ k, b, v: valor(i, b, m) })).filter(r => r.v != null).sort((a, b) => b.v - a.v);
+    const max = rows.length ? rows[0].v : 1, prom = ciudad(i, m);
+    $('ranking').innerHTML = `<h2>${esc(i.label)}</h2><p class="sub">${esc(unidadDe(i, m) || MEDIDA[m])}. Ciudad: ${auto(prom)}${i.modo === 'mediana' ? ' (mediana)' : m === 'total' ? ' (promedio por barrio)' : ''}.</p><div class="bars rank">` +
+      rows.map((r, n) => `<div class="row${state.sel === r.k ? ' sel' : ''}" data-k="${r.k}"><span class="pos">${n + 1}</span><div><div class="name">${esc(r.b.n)}</div><div class="track"><div class="fill" style="width:${Math.max(1, r.v / max * 100)}%"></div></div></div><span class="num">${auto(r.v)}</span></div>`).join('') + '</div>';
+    $('ranking').querySelectorAll('.row').forEach(el => el.onclick = () => { const k = +el.dataset.k; const c = polys[k].getBounds().getCenter(); map.fitBounds(polys[k].getBounds(), { padding: [30, 30] }); elegir(c.lat, c.lng, k, true); });
+  }
+
+  // ---------- capas de puntos
   const subteDe = d => { const m = String(d || '').toUpperCase().match(/\b([ABCDEH])\b/) || String(d || '').toUpperCase().match(/([ABCDEH])$/); return m ? m[1] : null; };
-  const grupos = {}, cargando = {};
+  const colorCapa = c => TEMA_COLOR[c.tema] || '#334155';
+  const grupos_ = {}, cargando = {};
   function cargarCapa(c) {
-    if (!cargando[c.id]) cargando[c.id] = get(c.archivo).then(g => { capaData[c.id] = g.features; armarCapa(c, capas.indexOf(c)); }).catch(() => { capaData[c.id] = []; });
+    if (!c.archivo) return Promise.resolve();
+    if (!cargando[c.id]) cargando[c.id] = get(c.archivo).then(g => { capaData[c.id] = g.features; armarCapa(c); }).catch(() => { capaData[c.id] = []; });
     return cargando[c.id];
   }
-  function armarCapa(c, i) {
-    const g = grupos[c.id];
+  function armarCapa(c) {
+    const g = grupos_[c.id];
     if (c.id === 'subte' && lineas) L.geoJSON(lineas, { pane: 'lineas', style: f => ({ color: SUBTE[f.properties.linea] || '#111', weight: 4, opacity: 0.9 }), interactive: false }).addTo(g);
     (capaData[c.id] || []).forEach(f => {
       const [x, y] = f.geometry.coordinates, p = f.properties;
       let m;
-      if (c.id === 'hospitales') m = L.marker([y, x], { icon: L.divIcon({ className: '', html: '<div class="hx">H</div>', iconSize: [18, 18] }) });
+      if (c.id === 'hospitales') m = L.marker([y, x], { icon: L.divIcon({ className: '', html: '<div class="hx">H</div>', iconSize: [14, 14] }) });
       else {
         const l = c.id === 'subte' ? subteDe(p.d) : null;
-        m = L.circleMarker([y, x], { pane: c.id === 'subte' ? 'lineas' : 'overlayPane', radius: c.id === 'subte' ? 6 : 5, color: '#fff', weight: 2, fillColor: l ? SUBTE[l] : color(c, i), fillOpacity: 1 });
+        m = L.circleMarker([y, x], { pane: c.id === 'subte' ? 'lineas' : 'overlayPane', radius: c.id === 'subte' ? 5 : 4, color: '#fff', weight: 1.5, fillColor: l ? SUBTE[l] : colorCapa(c), fillOpacity: 1 });
       }
-      m.bindPopup(`<b>${esc(p.n || c.label)}</b>${p.d ? '<br>' + esc(c.id === 'subte' ? 'Línea ' + (subteDe(p.d) || p.d) : p.d) : ''}${p.e ? '<br>' + esc(p.e) : ''}`);
+      m.bindPopup(`<b>${esc(p.n || c.label)}</b>${p.d ? '<br>' + esc(c.id === 'subte' ? 'Línea ' + (subteDe(p.d) || p.d) : p.d) : ''}${p.e ? '<br><span class="muted">' + esc(p.e) + '</span>' : ''}`);
       m.addTo(g);
     });
   }
-  Object.entries(temasDe).forEach(([t, cs]) => {
+  const temasPuntos = {};
+  capas.filter(c => c.archivo).forEach(c => (temasPuntos[c.tema] = temasPuntos[c.tema] || []).push(c));
+  Object.entries(temasPuntos).forEach(([t, cs]) => {
     const box = document.createElement('div'); box.className = 'grupo';
-    box.innerHTML = `<div class="gt">${esc(t)}</div><div class="chips"></div>`;
+    box.innerHTML = `<div class="gt">${esc(t)}</div>`;
     cs.forEach(c => {
-      const i = capas.indexOf(c);
-      grupos[c.id] = L.layerGroup();
-      const lb = document.createElement('label');
-      lb.innerHTML = `<input type="checkbox" ${state.on.has(c.id) ? 'checked' : ''}><span class="sw" style="background:${color(c, i)}"></span>${esc(c.label)} <span class="n">${fmt(c.n || 0)}</span>`;
+      grupos_[c.id] = L.layerGroup();
+      const lb = document.createElement('label'); lb.className = 'sw-row';
+      lb.innerHTML = `<input type="checkbox" ${state.on.has(c.id) ? 'checked' : ''}><span class="dot" style="background:${colorCapa(c)}"></span><span class="lbl">${esc(c.label)}</span><span class="n">${fmt(c.n || 0)}</span>`;
       lb.querySelector('input').onchange = e => { e.target.checked ? state.on.add(c.id) : state.on.delete(c.id); mostrarCapas(); guardarHash(); };
-      box.querySelector('.chips').append(lb);
+      box.append(lb);
     });
     $('chips').append(box);
   });
-  function mostrarCapas() { capas.forEach(c => { if (state.on.has(c.id)) { cargarCapa(c); grupos[c.id].addTo(map); } else grupos[c.id].remove(); }); }
+  function mostrarCapas() { capas.filter(c => c.archivo).forEach(c => { if (state.on.has(c.id)) { cargarCapa(c); grupos_[c.id].addTo(map); } else grupos_[c.id].remove(); }); }
 
-  // ---------- capas en vivo (OpenStreetMap vía Overpass)
+  // ---------- en vivo (OpenStreetMap vía Overpass)
   const vivoGrupo = {}, vivoCuenta = {}, cache = new Map();
   VIVO.forEach(v => {
     vivoGrupo[v.id] = L.layerGroup();
-    const lb = document.createElement('label');
-    lb.innerHTML = `<input type="checkbox" ${state.vivo.has(v.id) ? 'checked' : ''}><span class="sw" style="background:${v.color}"></span>${esc(v.label)}`;
+    const lb = document.createElement('label'); lb.className = 'sw-row';
+    lb.innerHTML = `<input type="checkbox" ${state.vivo.has(v.id) ? 'checked' : ''}><span class="dot" style="background:${v.color}"></span><span class="lbl">${esc(v.label)}</span>`;
     lb.querySelector('input').onchange = e => { e.target.checked ? state.vivo.add(v.id) : state.vivo.delete(v.id); cargarVivo(); guardarHash(); };
     $('vivo').append(lb);
   });
@@ -176,11 +221,11 @@
   function cargarVivo() {
     clearTimeout(tVivo);
     tVivo = setTimeout(async () => {
-      const z = map.getZoom(), cerca = z >= ZOOM_VIVO;
-      $('vivoHint').textContent = cerca ? '' : 'Acercate al mapa para verlas';
-      $('vivo').querySelectorAll('label').forEach(l => l.classList.toggle('off', !cerca));
+      const cerca = map.getZoom() >= ZOOM_VIVO;
+      $('vivoHint').textContent = cerca ? 'Muestra lo que hay en la parte del mapa que estás viendo.' : 'Acercá el mapa a nivel de cuadras para ver estas capas.';
+      $('vivo').querySelectorAll('.sw-row').forEach(l => l.classList.toggle('off', !cerca));
       VIVO.forEach(v => { if (!state.vivo.has(v.id) || !cerca) { vivoGrupo[v.id].remove(); delete vivoCuenta[v.id]; } });
-      if (!cerca || !state.vivo.size) { $('estado').textContent = ''; ficha(); return; }
+      if (!cerca || !state.vivo.size) { $('estado').textContent = ''; render(); return; }
       const b = map.getBounds(), bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(n => n.toFixed(4)).join(',');
       const yo = ++pedido;
       $('estado').textContent = 'Buscando en OpenStreetMap…';
@@ -188,114 +233,131 @@
         for (const v of VIVO.filter(v => state.vivo.has(v.id))) {
           const key = v.id + '|' + bb;
           let els = cache.get(key);
-          if (!els) {
-            const res = await overpass(`[out:json][timeout:25];(${v.q}(${bb}););out center tags 800;`);
-            els = res.elements || []; cache.set(key, els);
-          }
+          if (!els) { const res = await overpass(`[out:json][timeout:25];(${v.q}(${bb}););out center tags 800;`); els = res.elements || []; cache.set(key, els); }
           if (yo !== pedido) return;
           const g = vivoGrupo[v.id]; g.clearLayers();
           els.forEach(e => {
             const lat = e.lat != null ? e.lat : e.center && e.center.lat, lon = e.lon != null ? e.lon : e.center && e.center.lon;
             if (lat == null) return;
-            const t = e.tags || {}, nombre = t.name || t.brand || t['name:es'] || '', tipo = t.shop || t.amenity || t.leisure || '';
+            const t = e.tags || {}, nombre = t.name || t.brand || '', tipo = t.shop || t.amenity || t.leisure || '';
             const dir = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ');
             L.circleMarker([lat, lon], { radius: 4, color: '#fff', weight: 1, fillColor: v.color, fillOpacity: 0.95 })
               .bindPopup(`<b>${esc(nombre || v.label)}</b>${tipo ? '<br>' + esc(tipo.replace(/_/g, ' ')) : ''}${dir ? '<br>' + esc(dir) : ''}`).addTo(g);
           });
-          g.addTo(map);
-          vivoCuenta[v.id] = els.length;
+          g.addTo(map); vivoCuenta[v.id] = els.length;
         }
-        $('estado').textContent = 'En pantalla: ' + VIVO.filter(v => v.id in vivoCuenta).map(v => `${fmt(vivoCuenta[v.id])} ${v.label.toLowerCase()}`).join(', ') + '. Fuente: OpenStreetMap, puede estar incompleto.';
-      } catch (e) {
-        if (yo === pedido) $('estado').textContent = 'OpenStreetMap no respondió. Probá de nuevo en un rato.';
-      }
-      ficha();
+        $('estado').textContent = 'En pantalla: ' + VIVO.filter(v => v.id in vivoCuenta).map(v => `${fmt(vivoCuenta[v.id])} ${v.label.toLowerCase()}`).join(', ') + '. OpenStreetMap puede estar incompleto.';
+      } catch (e) { if (yo === pedido) $('estado').textContent = 'OpenStreetMap no respondió. Probá de nuevo en un rato.'; }
+      render();
     }, 600);
   }
   map.on('moveend', () => { cargarVivo(); guardarHash(); });
 
-  // ---------- ficha
+  // ---------- ficha de la zona
   let pin = null;
-  function elegir(lat, lon, i) {
-    state.pt = [lat, lon];
+  function elegir(lat, lon, i, sinPin) {
     state.sel = i >= 0 ? i : barrioEn(lat, lon);
-    if (pin) pin.remove();
-    pin = L.marker([lat, lon], { icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [20, 20] }), keyboard: false, zIndexOffset: 1000 }).addTo(map);
-    pintar(); ficha(); guardarHash();
+    state.pt = sinPin ? null : [lat, lon];
+    if (pin) { pin.remove(); pin = null; }
+    if (!sinPin) pin = L.marker([lat, lon], { icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [16, 16] }), keyboard: false, zIndexOffset: 1000 }).addTo(map);
+    tab('zona'); pintar(); render(); guardarHash();
+    if (state.pt) Promise.all(capas.filter(c => c.archivo).map(cargarCapa)).then(render);
   }
   function cercano(id) {
     let best = null;
     (capaData[id] || []).forEach(f => { const [x, y] = f.geometry.coordinates, d = dist(state.pt[0], state.pt[1], y, x); if (!best || d < best.d) best = { d, p: f.properties }; });
     return best;
   }
-  function ficha() {
+  function vsCiudad(v, c, i) {
+    if (v == null || c == null || !c) return '<span class="vs eq">–</span>';
+    const r = (v / c - 1) * 100;
+    if (Math.abs(r) < 5) return '<span class="vs eq">≈ igual</span>';
+    const malo = ['delitos', 'anegamiento'].includes(i.id);
+    const cls = (r > 0) !== malo ? 'down' : 'up';
+    return `<span class="vs ${cls}">${r > 0 ? '+' : '−'}${fmt(Math.abs(r))}%</span>`;
+  }
+  function vistaCiudad() {
+    const tot = sumB('poblacion'), sup = sumB('area');
+    return `<h2>Ciudad de Buenos Aires</h2><p class="sub">48 barrios y 15 comunas. Buscá una dirección o tocá un barrio para ver su ficha.</p>
+      <div class="kpis"><div class="kpi"><b>${tot ? fmt(tot) : '–'}</b><span>habitantes</span></div><div class="kpi"><b>${fmt(sup, 1)}</b><span>km²</span></div><div class="kpi"><b>${IND.length - 1}</b><span>datos por barrio</span></div></div>
+      <h3>Totales de la Ciudad</h3><table class="t"><tbody>${IND.filter(i => i.modo === 'puntos' || i.modo === 'conteo').map(i => `<tr><td>${esc(i.label)}</td><td>${fmt(sumB(i.id))}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function render() {
     const el = $('card');
-    if (state.sel == null || state.sel < 0) {
-      el.innerHTML = state.pt ? '<div class="empty">Ese punto queda fuera de los barrios de la Ciudad.</div>' : '<div class="empty">Buscá una dirección o tocá un barrio del mapa para ver su ficha.</div>';
-      return;
-    }
-    const b = B[state.sel];
-    const filas = IND.map(i => {
-      const v = valor(i, b), p = puesto(i, b), dec = state.km && !i.noDens ? 1 : (i.dec || 0);
-      let extra = '';
-      if (state.pt && i.id !== 'area') {
-        if (!capaData[i.id]) { const cp = capas.find(x => x.id === i.id); if (cp) cargarCapa(cp).then(ficha); }
-        const c = cercano(i.id);
-        if (c) extra = `<div class="d">Más cerca: ${i.id === 'subte' && subteDe(c.p.d) ? `<span class="badge" style="background:${SUBTE[subteDe(c.p.d)]};color:${subteDe(c.p.d) === 'H' ? '#111' : '#fff'}">${subteDe(c.p.d)}</span>` : ''}${esc(c.p.n || c.p.d || i.label)}${c.p.n && c.p.d && i.id !== 'subte' ? ' (' + esc(c.p.d) + ')' : ''}, unos ${walk(c.d)} min a pie (${fmt(Math.max(50, Math.round(c.d / 50) * 50))} m en línea recta)</div>`;
-      }
-      return `<div class="row"><div class="m">${fmt(v, dec)}${i.id === 'area' ? '<small>km²</small>' : ''}</div><div><div class="k">${esc(i.label)}${state.km && !i.noDens ? ' por km²' : ''}</div><div class="d">Puesto ${p} de ${B.length}</div><div class="rk">${Array.from({ length: 12 }, (_, k) => `<i class="${k < Math.round((B.length - p + 1) / B.length * 12) ? 'on' : ''}"></i>`).join('')}</div>${extra}</div></div>`;
+    if (state.sel == null || state.sel < 0) { el.innerHTML = (state.pt ? '<p class="empty">Ese punto queda fuera de los barrios de la Ciudad.</p>' : '') + vistaCiudad(); return; }
+    const b = B[state.sel], medTasa = hayPob ? 'hab' : 'km2';
+    const filas = Object.entries(temasDe).filter(([t]) => t !== 'Barrio').map(([t, is]) => {
+      const rows = is.map(i => {
+        const tot = crudo(i, b);
+        if (i.modo === 'mediana') return `<tr><td>${esc(i.label)}<br><span class="muted">${esc(i.unidad || '')}, mediana</span></td><td>${auto(tot)}</td><td>–</td><td>${vsCiudad(tot, ciudad(i, 'valor'), i)}</td><td class="muted">${puesto(i, b, 'valor') ? puesto(i, b, 'valor') + '.º' : '–'}</td></tr>`;
+        const m = i.id === 'poblacion' ? 'km2' : medTasa, tasa = valor(i, b, m);
+        return `<tr><td>${esc(i.label)}</td><td>${fmt(tot)}</td><td>${auto(tasa)}</td><td>${vsCiudad(tasa, ciudad(i, m), i)}</td><td class="muted">${puesto(i, b, m) ? puesto(i, b, m) + '.º' : '–'}</td></tr>`;
+      }).join('');
+      return `<tr><th colspan="5" style="text-align:left;padding-top:14px">${esc(t)}</th></tr>${rows}`;
     }).join('');
-    const vivo = Object.keys(vivoCuenta).length ? `<h3 class="sec">En lo que ves del mapa, según OpenStreetMap</h3>` + VIVO.filter(v => v.id in vivoCuenta).map(v => `<div class="row"><div class="m">${fmt(vivoCuenta[v.id])}</div><div><div class="k">${esc(v.label)}</div></div></div>`).join('') : '';
-    el.innerHTML = `<h2>${esc(b.n)}</h2><p class="sub">Comuna ${esc(b.c)}${b.s.area ? ' · ' + fmt(b.s.area, 1) + ' km²' : ''}</p>${filas}${vivo}<p class="note">Los minutos a pie son estimados: distancia en línea recta por 1,3, caminando a 75 m por minuto.</p>`;
+    let near = '';
+    if (state.pt) {
+      const items = capas.filter(c => c.archivo && capaData[c.id]).map(c => ({ c, r: cercano(c.id) })).filter(x => x.r).sort((a, z) => a.r.d - z.r.d);
+      near = items.length ? `<h3>Lo más cercano a pie</h3><ul class="near">${items.map(({ c, r }) => {
+        const l = c.id === 'subte' ? subteDe(r.p.d) : null;
+        return `<li><span>${l ? `<span class="badge" style="background:${SUBTE[l]};color:${l === 'H' ? '#111' : '#fff'}">${l}</span>` : ''}${esc(r.p.n || r.p.d || c.label)}<small>${esc(c.label)}</small></span><span>${walk(r.d)} min · ${fmt(Math.max(50, Math.round(r.d / 50) * 50))} m</span></li>`;
+      }).join('')}</ul><p class="hint">Minutos estimados: distancia en línea recta por 1,3, a 75 m por minuto.</p>` : '<h3>Lo más cercano a pie</h3><p class="hint">Cargando…</p>';
+    }
+    const des = capas.filter(c => grupos[c.id] && grupos[c.id].barrios && grupos[c.id].barrios[b.n]).map(c => {
+      const g = grupos[c.id], mine = g.barrios[b.n], tot = Object.values(mine).reduce((a, z) => a + z, 0);
+      if (!tot) return '';
+      const max = Math.max(...Object.values(mine));
+      return `<h3>${esc(c.label)}, por tipo</h3><div class="bars">${g.top.filter(k => mine[k]).map(k => `<div class="row"><div><div class="name">${esc(k)}</div><div class="track"><div class="fill" style="width:${mine[k] / max * 100}%"></div></div></div><span class="num">${fmt(mine[k] / tot * 100)}%</span></div>`).join('')}</div>`;
+    }).join('');
+    const vivo = Object.keys(vivoCuenta).length ? `<h3>En pantalla, según OpenStreetMap</h3><table class="t"><tbody>${VIVO.filter(v => v.id in vivoCuenta).map(v => `<tr><td>${esc(v.label)}</td><td>${fmt(vivoCuenta[v.id])}</td></tr>`).join('')}</tbody></table>` : '';
+    el.innerHTML = `<h2>${esc(b.n)}</h2><p class="sub">Comuna ${esc(b.c)}</p>
+      <div class="kpis"><div class="kpi"><b>${pob(b) ? fmt(pob(b)) : '–'}</b><span>habitantes</span></div><div class="kpi"><b>${fmt(area(b), 1)}</b><span>km²</span></div><div class="kpi"><b>${pob(b) && area(b) ? fmt(pob(b) / area(b)) : '–'}</b><span>hab. por km²</span></div></div>
+      ${near}
+      <h3>El barrio en datos</h3><table class="t"><thead><tr><th>Dato</th><th>Total</th><th>${hayPob ? 'c/10 mil hab.' : 'por km²'}</th><th>vs. Ciudad</th><th>Puesto</th></tr></thead><tbody>${filas}</tbody></table>
+      <p class="hint">"vs. Ciudad" compara la tasa del barrio con la de toda la Ciudad. El puesto es entre los 48 barrios, de mayor a menor.</p>
+      ${des}${vivo}`;
   }
 
-  // ---------- búsqueda por dirección (Nominatim, solo dentro de la Ciudad)
+  // ---------- pestañas
+  function tab(t) {
+    state.tab = t;
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+    ['zona', 'ranking', 'capas', 'datos'].forEach(x => { $('tab-' + x).hidden = x !== t; });
+  }
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+  // ---------- búsqueda (Nominatim, solo dentro de la Ciudad)
   $('buscar').onsubmit = async e => {
     e.preventDefault();
     const q = $('q').value.trim(), ul = $('resultados');
     if (!q) return;
     ul.innerHTML = '<li class="msg">Buscando…</li>';
     try {
-      const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=ar&accept-language=es&bounded=1&viewbox=' + CABA.viewbox + '&q=' + encodeURIComponent(q);
+      const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=ar&accept-language=es&bounded=1&viewbox=' + VIEWBOX + '&q=' + encodeURIComponent(q);
       const r = await fetch(u, { headers: { Accept: 'application/json' } });
-      const res = (r.ok ? await r.json() : []).filter(x => barrioEn(+x.lat, +x.lon) >= 0); // solo dentro de la Ciudad
-      if (!res.length) { ul.innerHTML = '<li class="msg">No encontré esa dirección dentro de la Ciudad. Probá con calle y altura, por ejemplo "Rivadavia 4500".</li>'; return; }
+      const res = (r.ok ? await r.json() : []).filter(x => barrioEn(+x.lat, +x.lon) >= 0).slice(0, 5);
+      if (!res.length) { ul.innerHTML = '<li class="msg">No encontré esa dirección dentro de la Ciudad. Probá con calle y altura, por ejemplo Rivadavia 4500.</li>'; return; }
       ul.innerHTML = '';
       res.forEach(x => {
         const li = document.createElement('li'), bt = document.createElement('button');
-        bt.type = 'button'; bt.textContent = x.display_name.replace(/, Ciudad Autónoma de Buenos Aires.*$/, '');
+        bt.type = 'button'; bt.textContent = x.display_name.replace(/, Ciudad Autónoma de Buenos Aires.*$/, '').replace(/, Buenos Aires.*$/, '');
         bt.onclick = () => { ul.innerHTML = ''; const lat = +x.lat, lon = +x.lon; map.setView([lat, lon], 16); elegir(lat, lon, -1); };
         li.append(bt); ul.append(li);
       });
       if (res.length === 1) ul.querySelector('button').click();
-    } catch (err) {
-      ul.innerHTML = '<li class="msg">El buscador no respondió. Probá de nuevo en un rato.</li>';
-    }
+    } catch (err) { ul.innerHTML = '<li class="msg">El buscador no respondió. Probá de nuevo en un rato.</li>'; }
   };
+  document.addEventListener('click', e => { if (!$('buscar').contains(e.target)) $('resultados').innerHTML = ''; });
 
-  // ---------- catálogo
-  const PROXIMAS = {
-    Transporte: [['ecobici', 'Estaciones de Ecobici'], [null, 'Paradas de colectivo'], [null, 'Ciclovías'], [null, 'Metrobus'], [null, 'Viajes en subte por estación']],
-    Salud: [['farmacias', 'Farmacias']],
-    Comercio: [[null, 'Habilitaciones aprobadas'], [null, 'Locales en venta'], [null, 'Oferta gastronómica'], [null, 'Distritos económicos'], [null, 'Conteos peatonales'], [null, 'Oportunidades comerciales (2019)']],
-    Gente: [['escuelas', 'Escuelas'], ['bibliotecas', 'Bibliotecas'], [null, 'Censo por radio'], [null, 'Población por edad']],
-    'Inmuebles y plata': [[null, 'Alquileres'], [null, 'Bancos'], [null, 'Cajeros automáticos']],
-    Normas: [[null, 'Código urbanístico'], [null, 'Usos del suelo 2022-2024']],
-    Ambiente: [['verdes', 'Espacios verdes'], ['puntosverdes', 'Puntos verdes (reciclaje)'], [null, 'Arbolado'], [null, 'Calidad del aire'], [null, 'Mapa de ruido'], [null, 'Riesgo hídrico']],
-    Seguridad: [['comisarias', 'Comisarías']]
-  };
-  const temas = {};
-  capas.forEach(c => { (temas[c.tema] = temas[c.tema] || []).push([c.id, c.label, true]); });
-  Object.entries(PROXIMAS).forEach(([t, ls]) => ls.forEach(([id, label]) => { if (!id || !capas.some(c => c.id === id)) (temas[t] = temas[t] || []).push([id, label, false]); }));
-  $('temas').innerHTML = Object.entries(temas).map(([t, ls]) => `<div class="theme"><h4>${esc(t)}</h4><ul>${ls.map(([, l, ok]) => `<li>${esc(l)}<span class="${ok ? 'ok' : ''}">${ok ? 'Cargada' : 'Próxima'}</span></li>`).join('')}</ul></div>`).join('')
-    + `<div class="theme"><h4>En vivo, de OpenStreetMap</h4><ul>${VIVO.map(v => `<li>${esc(v.label)}<span class="ok">De cerca</span></li>`).join('')}</ul></div>`;
-
-  // ---------- pie
+  // ---------- catálogo de datos
+  const MODO = { puntos: 'Puntos en el mapa y conteo por barrio', conteo: 'Conteo por barrio', suma: 'Suma por barrio', mediana: 'Mediana por barrio' };
   const fecha = man.actualizado ? new Date(man.actualizado + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  $('pie').innerHTML = `Datos de la Ciudad: <a href="https://data.buenosaires.gob.ar/">BA Data</a>, Gobierno de la Ciudad de Buenos Aires, licencia CC-BY 2.5 AR (${capas.map(c => `<a href="${esc(c.fuente)}">${esc(c.label)}</a>`).join(', ')})${fecha ? ', actualizados el ' + fecha : ''}. Mapa base y capas en vivo: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, búsqueda de <a href="https://nominatim.org/">Nominatim</a> y consultas de <a href="https://overpass-api.de/">Overpass</a>. Contornos de barrio simplificados y superficies aproximadas.`;
+  $('temas').innerHTML = `<h2>Qué datos hay</h2><p class="sub">${capas.length} datasets de la Ciudad${fecha ? ', actualizados el ' + fecha : ''}. Se actualizan solos todos los lunes.</p>` +
+    Object.entries(capas.reduce((a, c) => ((a[c.tema] = a[c.tema] || []).push(c), a), {})).map(([t, cs]) => `<h3>${esc(t)}</h3>` + cs.map(c => `<div class="cat"><b>${esc(c.label)}</b> <span class="muted">· ${fmt(c.n || 0)}</span><div class="meta">${MODO[c.modo] || ''}${c.nota ? '. ' + esc(c.nota) : ''}. <a href="${esc(c.fuente)}" target="_blank" rel="noopener">Fuente</a></div></div>`).join('')).join('');
+  $('pie').innerHTML = `Datos: <a href="https://data.buenosaires.gob.ar/">BA Data</a>, Gobierno de la Ciudad de Buenos Aires, licencia CC-BY 2.5 AR. Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://openfreemap.org">OpenFreeMap</a>. Búsqueda: <a href="https://nominatim.org/">Nominatim</a>. Capas en vivo: <a href="https://overpass-api.de/">Overpass</a>. Contornos de barrio simplificados; superficies aproximadas.`;
 
   // ---------- arranque
   mostrarCapas(); pintar();
-  if (state.pt) elegir(state.pt[0], state.pt[1], -1); else ficha();
+  if (state.pt) elegir(state.pt[0], state.pt[1], -1); else render();
   cargarVivo();
 })();
