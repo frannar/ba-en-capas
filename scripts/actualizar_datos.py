@@ -152,10 +152,11 @@ def main():
                 if not (-58.6 < x < -58.2 and -34.75 < y < -34.5):
                     continue
                 barrio = next((n for n, rs in anillos if any(dentro(x, y, r) for r in rs)), None)
-                if not barrio and campo(props, ["barrio", "comuna"]):
-                    # cae justo afuera de un contorno simplificado pero la fuente dice que es de la Ciudad
+                if not barrio:
+                    # cae justo afuera de un contorno simplificado o entre dos barrios: se acepta
+                    # hasta 300 m si la fuente dice que es de la Ciudad, y hasta 60 m si no lo dice
                     d, n = min((dist_borde(x, y, r), n) for n, rs in anillos for r in rs)
-                    barrio = n if d < 300 else None
+                    barrio = n if d < (300 if campo(props, ["barrio", "comuna"]) else 60) else None
                 if not barrio:  # fuera de la Ciudad (por ejemplo, estaciones del conurbano)
                     continue
                 cuenta[barrio] += 1
