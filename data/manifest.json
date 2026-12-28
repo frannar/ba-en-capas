@@ -2,92 +2,256 @@
  "actualizado": "2026-12-28",
  "capas": [
   {
+   "id": "poblacion",
+   "tema": "Gente",
+   "label": "Población",
+   "modo": "suma",
+   "n": 3552,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/informacion-censal-por-radio",
+   "recurso": "informacion-censal-por-radio-2010.csv",
+   "unidad": "habitantes",
+   "nota": "Censo por radio censal"
+  },
+  {
+   "id": "escuelas",
+   "tema": "Educación",
+   "label": "Escuelas",
+   "modo": "puntos",
+   "n": 2746,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/establecimientos-educativos",
+   "recurso": "establecimientos_educativos.geojson",
+   "archivo": "escuelas.geojson"
+  },
+  {
+   "id": "universidades",
+   "tema": "Educación",
+   "label": "Universidades",
+   "modo": "puntos",
+   "n": 153,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/universidades",
+   "recurso": "universidades.geojson",
+   "archivo": "universidades.geojson"
+  },
+  {
+   "id": "bibliotecas",
+   "tema": "Cultura",
+   "label": "Bibliotecas",
+   "modo": "puntos",
+   "n": 58,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/bibliotecas",
+   "recurso": "bibliotecas.geojson",
+   "archivo": "bibliotecas.geojson"
+  },
+  {
+   "id": "cultura",
+   "tema": "Cultura",
+   "label": "Espacios culturales",
+   "modo": "puntos",
+   "n": 3031,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/espacios-culturales",
+   "recurso": "espacios-culturales.geojson",
+   "archivo": "cultura.geojson"
+  },
+  {
+   "id": "deporte",
+   "tema": "Deporte",
+   "label": "Polideportivos",
+   "modo": "puntos",
+   "n": 16,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/polideportivos",
+   "recurso": "polideportivos.geojson",
+   "archivo": "deporte.geojson"
+  },
+  {
    "id": "subte",
    "tema": "Transporte",
    "label": "Estaciones de subte",
-   "archivo": "subte.geojson",
+   "modo": "puntos",
    "n": 90,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/subte-estaciones"
+   "fuente": "https://data.buenosaires.gob.ar/dataset/subte-estaciones",
+   "recurso": "estaciones_de_subte.geojson",
+   "archivo": "subte.geojson"
   },
   {
    "id": "tren",
    "tema": "Transporte",
    "label": "Estaciones de tren",
-   "archivo": "tren.geojson",
+   "modo": "puntos",
    "n": 43,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/estaciones-ferrocarril"
+   "fuente": "https://data.buenosaires.gob.ar/dataset/estaciones-ferrocarril",
+   "recurso": "estaciones_ferroviarias.geojson",
+   "archivo": "tren.geojson"
+  },
+  {
+   "id": "colectivos",
+   "tema": "Transporte",
+   "label": "Paradas de colectivo",
+   "modo": "conteo",
+   "n": 7011,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/colectivos-paradas",
+   "recurso": "paradas-de-colectivo.geojson"
   },
   {
    "id": "ecobici",
    "tema": "Transporte",
    "label": "Estaciones de Ecobici",
-   "archivo": "ecobici.geojson",
+   "modo": "puntos",
    "n": 471,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/estaciones-bicicletas-publicas"
+   "fuente": "https://data.buenosaires.gob.ar/dataset/estaciones-bicicletas-publicas",
+   "recurso": "nuevas-estaciones-bicicletas-publicas.geojson",
+   "archivo": "ecobici.geojson"
   },
   {
    "id": "hospitales",
    "tema": "Salud",
    "label": "Hospitales públicos",
-   "archivo": "hospitales.geojson",
+   "modo": "puntos",
    "n": 36,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/hospitales"
+   "fuente": "https://data.buenosaires.gob.ar/dataset/hospitales",
+   "recurso": "hospitales.geojson",
+   "archivo": "hospitales.geojson"
   },
   {
    "id": "cesac",
    "tema": "Salud",
    "label": "Centros de salud (CeSAC)",
-   "archivo": "cesac.geojson",
+   "modo": "puntos",
    "n": 50,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/centros-salud-accion-comunitaria-cesac"
+   "fuente": "https://data.buenosaires.gob.ar/dataset/centros-salud-accion-comunitaria-cesac",
+   "recurso": "centros_salud_nivel_1_cesac.geojson",
+   "archivo": "cesac.geojson"
   },
   {
    "id": "farmacias",
    "tema": "Salud",
    "label": "Farmacias",
-   "archivo": "farmacias.geojson",
+   "modo": "puntos",
    "n": 1240,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/farmacias"
+   "fuente": "https://data.buenosaires.gob.ar/dataset/farmacias",
+   "recurso": "farmacias.geojson",
+   "archivo": "farmacias.geojson"
   },
   {
-   "id": "escuelas",
-   "tema": "Gente",
-   "label": "Escuelas",
-   "archivo": "escuelas.geojson",
-   "n": 2746,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/establecimientos-educativos"
+   "id": "gastronomia",
+   "tema": "Comercio",
+   "label": "Locales gastronómicos",
+   "modo": "puntos",
+   "n": 2823,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/oferta-establecimientos-gastronomicos",
+   "recurso": "oferta-gastronomica.geojson",
+   "archivo": "gastronomia.geojson"
   },
   {
-   "id": "bibliotecas",
-   "tema": "Gente",
-   "label": "Bibliotecas",
-   "archivo": "bibliotecas.geojson",
-   "n": 58,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/bibliotecas"
+   "id": "bancos",
+   "tema": "Comercio",
+   "label": "Bancos",
+   "modo": "puntos",
+   "n": 783,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/bancos",
+   "recurso": "bancos.csv"
+  },
+  {
+   "id": "cajeros",
+   "tema": "Comercio",
+   "label": "Cajeros automáticos",
+   "modo": "puntos",
+   "n": 1279,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/cajeros-automaticos",
+   "recurso": "cajeros-automaticos.csv",
+   "archivo": "cajeros.geojson"
+  },
+  {
+   "id": "usos",
+   "tema": "Comercio",
+   "label": "Locales relevados (usos del suelo)",
+   "modo": "conteo",
+   "n": 417764,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo",
+   "recurso": "relevamiento-usos-del-suelo-2022-2024.csv",
+   "nota": "Relevamiento de usos del suelo 2022-2024; cada fila es un local o parcela",
+   "grupos": true
+  },
+  {
+   "id": "locales_venta",
+   "tema": "Inmuebles",
+   "label": "Precio de locales en venta",
+   "modo": "mediana",
+   "n": 6008,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/locales-en-venta",
+   "recurso": "locales-en-venta-2020.csv",
+   "unidad": "USD por m²",
+   "nota": "Avisos de venta, último año publicado"
   },
   {
    "id": "verdes",
    "tema": "Ambiente",
    "label": "Espacios verdes",
-   "archivo": "verdes.geojson",
-   "n": 2176,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/espacios-verdes"
+   "modo": "puntos",
+   "n": 1402,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/espacios-verdes",
+   "recurso": "espacios-verdes-catastrales.geojson",
+   "archivo": "verdes.geojson"
+  },
+  {
+   "id": "verde_m2",
+   "tema": "Ambiente",
+   "label": "Superficie verde",
+   "modo": "suma",
+   "n": 1394,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/espacios-verdes",
+   "recurso": "espacios-verdes-catastrales.geojson",
+   "unidad": "m²"
+  },
+  {
+   "id": "arboles",
+   "tema": "Ambiente",
+   "label": "Árboles en veredas",
+   "modo": "conteo",
+   "n": 354838,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/arbolado-publico-lineal",
+   "recurso": "arbolado-publico-lineal-2017-2018.geojson",
+   "grupos": true
+  },
+  {
+   "id": "anegamiento",
+   "tema": "Ambiente",
+   "label": "Sitios con riesgo de anegamiento",
+   "modo": "puntos",
+   "n": 129,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/sitios-posibles-anegamiento",
+   "recurso": "sitios-pasibles-de-anegamiento-por-precipitacion-2019.csv",
+   "archivo": "anegamiento.geojson"
   },
   {
    "id": "puntosverdes",
    "tema": "Ambiente",
    "label": "Puntos verdes (reciclaje)",
-   "archivo": "puntosverdes.geojson",
+   "modo": "puntos",
    "n": 17,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/puntos-verdes"
+   "fuente": "https://data.buenosaires.gob.ar/dataset/puntos-verdes",
+   "recurso": "puntos_verdes.geojson",
+   "archivo": "puntosverdes.geojson"
   },
   {
    "id": "comisarias",
    "tema": "Seguridad",
    "label": "Comisarías",
-   "archivo": "comisarias.geojson",
+   "modo": "puntos",
    "n": 75,
-   "fuente": "https://data.buenosaires.gob.ar/dataset/comisarias-policia-ciudad"
+   "fuente": "https://data.buenosaires.gob.ar/dataset/comisarias-policia-ciudad",
+   "recurso": "comisarias_policia.geojson",
+   "archivo": "comisarias.geojson"
+  },
+  {
+   "id": "delitos",
+   "tema": "Seguridad",
+   "label": "Delitos denunciados",
+   "modo": "conteo",
+   "n": 130421,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/delitos",
+   "recurso": "delitos_2025.csv",
+   "nota": "Último año publicado",
+   "grupos": true
   }
  ]
 }
