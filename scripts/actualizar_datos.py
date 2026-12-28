@@ -1,101 +1,178 @@
 #!/usr/bin/env python3
-"""Baja capas de BA Data (datos abiertos de la Ciudad de Buenos Aires) y las deja
-livianas en data/ para que el sitio las muestre. Solo usa la biblioteca estándar.
+"""Baja datos abiertos de la Ciudad de Buenos Aires (BA Data) y los deja listos en data/.
 
-Lo corre GitHub Actions (.github/workflows/datos.yml). Si una capa falla, deja la
-versión anterior y sigue con las demás.
+Para cada capa puede:
+  - "puntos": guardar los puntos para el mapa y contar cuántos hay por barrio;
+  - "conteo": solo contar por barrio (para datasets enormes, como delitos o arbolado),
+              y opcionalmente desglosar por una categoría (tipo de delito, rubro, etc.);
+  - "suma":   sumar un campo numérico por barrio (por ejemplo, población por radio censal);
+  - "mediana": mediana de un campo numérico por barrio (por ejemplo, precio de alquiler).
+
+Lo corre GitHub Actions todos los lunes. Si una capa falla, queda la versión anterior.
+Solo usa la biblioteca estándar de Python.
 """
-import csv, datetime, io, json, os, re, sys, urllib.request
+import csv, datetime, io, json, math, os, re, statistics, sys, urllib.request
 
+csv.field_size_limit(10**8)
 API = "https://data.buenosaires.gob.ar/api/3/action/package_show?id="
 DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 UA = {"User-Agent": "ba-en-capas/1.0 (datos abiertos)"}
 
-# id de dataset en BA Data, palabra para elegir el recurso, capa, tema, campos de nombre y dirección
-# (dataset en BA Data, pista para elegir el archivo, id de capa, tema, nombre visible,
-#  campos para el nombre, campos para la dirección, campos para un dato extra)
-# "a+b" junta dos campos, por ejemplo calle y altura.
+NOMBRES = ["nombre", "name", "establecimiento", "nombre_est", "razon_social", "nom_mapa", "denominacion", "titulo", "estacion"]
+DIRECCIONES = ["direccion", "dirreccion", "domicilio", "ubicacion", "calle_nomb+altura", "calle+altura",
+               "calle_nombre+calle_altura", "calle+numero", "direccion_normalizada"]
+
+
+def C(id, ds, tema, label, modo="puntos", pista="", n=None, d=None, e=None, grupo=None, campo=None, unidad=None, nota=None):
+    return dict(id=id, ds=ds, tema=tema, label=label, modo=modo, pista=pista, n=n or [], d=d or [], e=e or [],
+                grupo=grupo or [], campo=campo or [], unidad=unidad, nota=nota)
+
+
 CAPAS = [
-    ("subte-estaciones", "estaciones_de_subte", "subte", "Transporte", "Estaciones de subte", ["estacion"], ["linea"], []),
-    ("estaciones-ferrocarril", "estaciones", "tren", "Transporte", "Estaciones de tren", ["nombre"], ["linea"], ["ramal"]),
-    ("estaciones-bicicletas-publicas", "", "ecobici", "Transporte", "Estaciones de Ecobici", ["nombre"], ["direccion"], ["anclajes"]),
-    ("hospitales", "hospitales", "hospitales", "Salud", "Hospitales públicos", ["nombre"], ["dirreccion", "direccion"], ["tipo", "especialid"]),
-    ("centros-salud-accion-comunitaria-cesac", "cesac", "cesac", "Salud", "Centros de salud (CeSAC)", ["nombre"], ["direccion"], ["especialid"]),
-    ("farmacias", "", "farmacias", "Salud", "Farmacias", ["nombre", "razon_social"], ["calle_nomb+altura", "direccion"], []),
-    ("establecimientos-educativos", "", "escuelas", "Gente", "Escuelas", ["nombre"], ["dirreccion", "direccion"], ["nivel_moda", "gestion"]),
-    ("bibliotecas", "", "bibliotecas", "Gente", "Bibliotecas", ["nombre"], ["dirreccion", "direccion"], ["tipo"]),
-    ("espacios-verdes", "", "verdes", "Ambiente", "Espacios verdes", ["nombre", "nom_mapa"], ["ubicacion"], ["clasificac"]),
-    ("puntos-verdes", "", "puntosverdes", "Ambiente", "Puntos verdes (reciclaje)", ["nombre"], ["direccion"], ["materiales"]),
-    ("comisarias-policia-ciudad", "", "comisarias", "Seguridad", "Comisarías", ["nombre"], ["direccion", "calle+altura"], []),
+    # Gente
+    C("poblacion", "informacion-censal-por-radio", "Gente", "Población", "suma",
+      campo=["total_pob", "poblacion", "pob_total", "total_poblacion", "personas", "total", "pob"], unidad="habitantes",
+      nota="Censo por radio censal"),
+    C("escuelas", "establecimientos-educativos", "Educación", "Escuelas", n=["nombre"], d=["dirreccion", "direccion"], e=["nivel_moda", "gestion"]),
+    C("universidades", "universidades", "Educación", "Universidades", n=["universidad", "nombre", "unidad_academica"], e=["unidad_academica", "regimen"]),
+    C("bibliotecas", "bibliotecas", "Cultura", "Bibliotecas", e=["tipo"]),
+    C("cultura", "espacios-culturales", "Cultura", "Espacios culturales", e=["funcion_principal", "subcategoria", "tipo"]),
+    C("museos", "museos", "Cultura", "Museos"),
+    C("teatros", "salas-de-teatro", "Cultura", "Teatros"),
+    C("deporte", "polideportivos", "Deporte", "Polideportivos"),
+    C("clubes", "clubes-de-barrio", "Deporte", "Clubes de barrio"),
+    # Transporte
+    C("subte", "subte-estaciones", "Transporte", "Estaciones de subte", pista="estaciones_de_subte", n=["estacion"], d=["linea"]),
+    C("tren", "estaciones-ferrocarril", "Transporte", "Estaciones de tren", pista="estaciones", d=["linea"], e=["ramal"]),
+    C("colectivos", "colectivos-paradas", "Transporte", "Paradas de colectivo", "conteo", grupo=[]),
+    C("metrobus", "metrobus-estaciones", "Transporte", "Estaciones de Metrobus", e=["metrobus", "corredor"]),
+    C("ecobici", "estaciones-bicicletas-publicas", "Transporte", "Estaciones de Ecobici", e=["anclajes"]),
+    # Salud
+    C("hospitales", "hospitales", "Salud", "Hospitales públicos", pista="hospitales", e=["tipo", "especialid"]),
+    C("cesac", "centros-salud-accion-comunitaria-cesac", "Salud", "Centros de salud (CeSAC)", pista="cesac", e=["especialid"]),
+    C("farmacias", "farmacias", "Salud", "Farmacias"),
+    # Comercio y economía
+    C("gastronomia", "oferta-establecimientos-gastronomicos", "Comercio", "Locales gastronómicos", e=["categoria", "tipo"]),
+    C("bancos", "bancos", "Comercio", "Bancos", n=["nombre", "banco", "entidad"]),
+    C("cajeros", "cajeros-automaticos", "Comercio", "Cajeros automáticos", n=["banco", "nombre"], e=["red"]),
+    C("habilitaciones", "habilitaciones-aprobadas", "Comercio", "Habilitaciones aprobadas", "conteo",
+      grupo=["rubro", "rubros", "descripcion_rubro", "tipo_actividad", "actividad"]),
+    C("usos", "relevamiento-usos-suelo", "Comercio", "Locales relevados (usos del suelo)", "conteo",
+      grupo=["tipo2", "tipo1", "rubro", "uso"], nota="Relevamiento de usos del suelo"),
+    C("ferias", "ferias", "Comercio", "Ferias"),
+    C("locales_venta", "locales-en-venta", "Inmuebles", "Precio de locales en venta", "mediana",
+      campo=["preciousd", "precio_usd", "precio_dolares", "dolares", "precio"], unidad="USD"),
+    C("alquiler_m2", "alquileres", "Inmuebles", "Alquiler de departamentos", "mediana",
+      campo=["precio_m2", "preciom2", "precio_por_m2", "precio", "valor"], unidad="$"),
+    # Ambiente
+    C("verdes", "espacios-verdes", "Ambiente", "Espacios verdes", n=["nombre", "nom_mapa"], d=["ubicacion"], e=["clasificac"]),
+    C("arboles", "arbolado-publico-lineal", "Ambiente", "Árboles en veredas", "conteo",
+      grupo=["nombre_cientifico", "nombre_cie", "especie", "nombre_com"]),
+    C("anegamiento", "sitios-posibles-anegamiento", "Ambiente", "Sitios con riesgo de anegamiento"),
+    C("puntosverdes", "puntos-verdes", "Ambiente", "Puntos verdes (reciclaje)", e=["materiales"]),
+    # Seguridad
+    C("comisarias", "comisarias-policia-ciudad", "Seguridad", "Comisarías"),
+    C("delitos", "delitos", "Seguridad", "Delitos denunciados", "conteo",
+      grupo=["tipo", "tipo_delito", "subtipo", "delito"], nota="Último año publicado"),
 ]
 
-def get(url, binary=False):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=120) as r:
-        b = r.read()
-    return b if binary else b.decode("utf-8-sig", "replace")
 
-def recursos(ds):
-    return json.loads(get(API + ds))["result"]["resources"]
+def get(url):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=300) as r:
+        return r.read().decode("utf-8-sig", "replace")
+
 
 def elegir(res, pista):
-    def ok(r, fmt):
+    """Elige un recurso GeoJSON o CSV; si hay varios años, el más reciente."""
+    cand = []
+    for r in res:
         u = (r.get("url") or "").lower()
-        return (fmt in (r.get("format") or "").lower() or u.endswith("." + fmt)) and (not pista or pista in u)
-    for fmt in ("geojson", "json", "csv"):
-        for r in res:
-            if ok(r, fmt) and not (r.get("url") or "").lower().endswith((".zip", ".xlsx")):
-                return r["url"], ("geojson" if fmt in ("geojson", "json") else "csv")
-    return None, None
+        f = (r.get("format") or "").lower()
+        if u.endswith((".zip", ".xlsx", ".xls", ".shp", ".kml", ".pdf", ".docx")):
+            continue
+        tipo = "geojson" if ("geojson" in f or u.endswith((".geojson", ".json"))) else "csv" if ("csv" in f or u.endswith(".csv")) else None
+        if not tipo:
+            continue
+        txt = u + " " + (r.get("name") or "").lower()
+        anios = [int(a) for a in re.findall(r"(?<!\d)(20[0-3]\d)(?!\d)", txt)]
+        cand.append(((pista in u) if pista else True, max(anios) if anios else 0, tipo == "geojson", r["url"], tipo))
+    if not cand:
+        return None, None
+    cand.sort(reverse=True)
+    return cand[0][3], cand[0][4]
+
+
+def low(props):
+    return {str(k).lower().strip(): v for k, v in props.items() if k is not None}
+
 
 def campo(props, nombres):
-    low = {k.lower(): v for k, v in props.items()}
+    lp = low(props)
     for n in nombres:
-        partes = [low.get(p.lower()) for p in n.split("+")]
-        partes = [str(v).strip() for v in partes if v not in (None, "") and str(v).strip() not in ("", "0")]
+        partes = [lp.get(p) for p in n.split("+")]
+        partes = [str(v).strip() for v in partes if v not in (None, "") and str(v).strip() not in ("", "0", "None")]
         if partes:
             return re.sub(r"\s+", " ", " ".join(partes))
     return ""
 
-def centro(geom):
-    t, c = geom.get("type"), geom.get("coordinates")
-    if t == "Point":
-        return c[0], c[1]
-    pts = []
-    def junta(x):
-        if isinstance(x[0], (int, float)):
-            pts.append(x)
-        else:
-            for y in x:
-                junta(y)
-    junta(c)
-    if not pts:
-        return None
-    return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
 
 def num(v):
+    if v in (None, ""):
+        return None
+    s = str(v).strip().replace("$", "").replace("USD", "").replace(" ", "")
+    if re.match(r"^-?\d{1,3}(\.\d{3})+(,\d+)?$", s):
+        s = s.replace(".", "").replace(",", ".")
+    else:
+        s = s.replace(",", ".")
     try:
-        return float(str(v).replace(",", "."))
-    except (TypeError, ValueError):
+        return float(s)
+    except ValueError:
         return None
 
+
+def centro(geom):
+    if not geom:
+        return None
+    t, c = geom.get("type"), geom.get("coordinates")
+    if t == "Point":
+        return (c[0], c[1]) if c else None
+    pts = []
+    def junta(x):
+        if x and isinstance(x[0], (int, float)):
+            pts.append(x)
+        else:
+            for y in x or []:
+                junta(y)
+    junta(c)
+    return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)) if pts else None
+
+
+PARES = (("long", "lat"), ("longitud", "latitud"), ("lng", "lat"), ("lon", "lat"), ("x", "y"),
+         ("coord_x", "coord_y"), ("wgs84_lon", "wgs84_lat"), ("longitude", "latitude"))
+
+
 def desde_csv(txt):
-    filas = list(csv.DictReader(io.StringIO(txt), delimiter=";" if txt.count(";") > txt.count(",") else ","))
+    muestra = txt[:5000]
+    sep = ";" if muestra.count(";") > muestra.count(",") else ","
     out = []
-    for f in filas:
-        low = {k.lower().strip(): v for k, v in f.items() if k}
+    for f in csv.DictReader(io.StringIO(txt), delimiter=sep):
+        lp = low(f)
         x = y = None
-        for kx, ky in (("long", "lat"), ("longitud", "latitud"), ("lng", "lat"), ("lon", "lat"), ("x", "y")):
-            if kx in low and ky in low:
-                x, y = num(low[kx]), num(low[ky])
-                break
-        if x is None:
-            m = re.search(r"POINT\s*\(\s*(-?[\d.]+)\s+(-?[\d.]+)", " ".join(str(v) for v in low.values()))
+        for kx, ky in PARES:
+            if kx in lp and ky in lp:
+                x, y = num(lp[kx]), num(lp[ky])
+                if x is not None and y is not None:
+                    break
+        if x is None or y is None:
+            m = re.search(r"POINT\s*\(\s*(-?[\d.]+)\s+(-?[\d.]+)", " ".join(str(v) for v in lp.values()))
             if m:
                 x, y = float(m.group(1)), float(m.group(2))
-        if x is not None and y is not None:
-            out.append(({k: v for k, v in f.items() if k}, (x, y)))
+        if x is not None and y is not None and -35 < x < -34 and -59 < y < -58:  # columnas al revés
+            x, y = y, x
+        out.append((f, (x, y) if x is not None and y is not None else None))
     return out
+
 
 def dentro(x, y, anillo):
     c = False
@@ -104,8 +181,8 @@ def dentro(x, y, anillo):
             c = not c
     return c
 
+
 def dist_borde(x, y, anillo):
-    """Distancia aproximada en metros de un punto al borde de un anillo."""
     kx, ky = 91700.0, 110570.0
     best = float("inf")
     for (x1, y1), (x2, y2) in zip(anillo, anillo[1:] + anillo[:1]):
@@ -115,71 +192,140 @@ def dist_borde(x, y, anillo):
         best = min(best, ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5)
     return best
 
+
+class Barrios:
+    def __init__(self, gj):
+        self.items = []
+        for f in gj["features"]:
+            g = f["geometry"]
+            polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+            anillos = [p[0] for p in polys]
+            xs = [p[0] for r in anillos for p in r]; ys = [p[1] for r in anillos for p in r]
+            self.items.append((f["properties"]["nombre"], anillos, (min(xs), min(ys), max(xs), max(ys))))
+        self.cache = {}
+
+    def donde(self, x, y, props=None):
+        k = (round(x, 4), round(y, 4))
+        if k in self.cache:
+            return self.cache[k]
+        res = None
+        for n, rs, (a, b, c, d) in self.items:
+            if a <= x <= c and b <= y <= d and any(dentro(x, y, r) for r in rs):
+                res = n
+                break
+        if res is None:
+            tol = 300 if props is not None and campo(props, ["barrio", "comuna"]) else 60
+            dd, n = min((dist_borde(x, y, r), n) for n, rs, _ in self.items for r in rs)
+            res = n if dd < tol else None
+        self.cache[k] = res
+        return res
+
+
 def main():
-    barrios = json.load(open(os.path.join(DATA, "barrios.geojson"), encoding="utf-8"))
-    anillos = []
-    for f in barrios["features"]:
-        g = f["geometry"]
-        polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
-        anillos.append((f["properties"]["nombre"], [p[0] for p in polys]))
+    barrios = Barrios(json.load(open(os.path.join(DATA, "barrios.geojson"), encoding="utf-8")))
+    nombres_b = [n for n, _, _ in barrios.items]
     man_path = os.path.join(DATA, "manifest.json")
     man = json.load(open(man_path, encoding="utf-8")) if os.path.exists(man_path) else {"capas": []}
     previas = {c["id"]: c for c in man["capas"]}
-    stats = {n: {} for n, _ in anillos}
     stats_path = os.path.join(DATA, "barrios_stats.json")
+    stats = {n: {} for n in nombres_b}
     if os.path.exists(stats_path):
         for n, v in json.load(open(stats_path, encoding="utf-8")).items():
             stats.setdefault(n, {}).update(v)
+    grupos_path = os.path.join(DATA, "grupos.json")
+    grupos = json.load(open(grupos_path, encoding="utf-8")) if os.path.exists(grupos_path) else {}
     capas = []
-    for ds, pista, cid, tema, etiqueta, fn, fd, fe in CAPAS:
+    for c in CAPAS:
+        cid = c["id"]
         try:
-            url, tipo = elegir(recursos(ds), pista)
+            url, tipo = elegir(json.loads(get(API + c["ds"]))["result"]["resources"], c["pista"])
             if not url:
                 raise RuntimeError("sin recurso GeoJSON o CSV")
             if tipo == "geojson":
                 gj = json.loads(get(url))
-                items = [(f.get("properties") or {}, centro(f.get("geometry") or {})) for f in gj.get("features", [])]
+                items = [(f.get("properties") or {}, centro(f.get("geometry"))) for f in gj.get("features", [])]
             else:
                 items = desde_csv(get(url))
             if items:
-                print(f"     campos de {cid}: {sorted(items[0][0].keys())[:40]}")
+                print(f"     {cid}: {len(items)} filas de {url.rsplit('/', 1)[-1]}; campos {sorted(low(items[0][0]).keys())[:45]}")
+            cuenta = {n: 0 for n in nombres_b}
+            valores = {n: [] for n in nombres_b}
+            porgrupo = {n: {} for n in nombres_b}
             feats = []
-            cuenta = {n: 0 for n, _ in anillos}
+            sin_coord = fuera = 0
             for props, xy in items:
-                if not xy:
+                if not xy or xy[0] is None:
+                    sin_coord += 1
                     continue
                 x, y = xy
                 if not (-58.6 < x < -58.2 and -34.75 < y < -34.5):
+                    fuera += 1
                     continue
-                barrio = next((n for n, rs in anillos if any(dentro(x, y, r) for r in rs)), None)
-                if not barrio:
-                    # cae justo afuera de un contorno simplificado o entre dos barrios: se acepta
-                    # hasta 300 m si la fuente dice que es de la Ciudad, y hasta 60 m si no lo dice
-                    d, n = min((dist_borde(x, y, r), n) for n, rs in anillos for r in rs)
-                    barrio = n if d < (300 if campo(props, ["barrio", "comuna"]) else 60) else None
-                if not barrio:  # fuera de la Ciudad (por ejemplo, estaciones del conurbano)
+                b = barrios.donde(x, y, props)
+                if not b:
+                    fuera += 1
                     continue
-                cuenta[barrio] += 1
-                feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(x, 5), round(y, 5)]},
-                              "properties": {k: v for k, v in (("n", campo(props, fn)[:90]), ("d", campo(props, fd)[:90]),
-                                                                 ("e", campo(props, fe)[:120])) if v}})
-            if not feats:
-                raise RuntimeError("0 puntos dentro de la Ciudad")
-            json.dump({"type": "FeatureCollection", "features": feats},
-                      open(os.path.join(DATA, cid + ".geojson"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-            for n in cuenta:
-                stats[n][cid] = cuenta[n]
-            capas.append({"id": cid, "tema": tema, "label": etiqueta, "archivo": cid + ".geojson", "n": len(feats),
-                          "fuente": "https://data.buenosaires.gob.ar/dataset/" + ds})
-            print(f"ok   {cid}: {len(feats)} puntos ({tipo})")
-        except Exception as e:  # deja la versión anterior
+                if c["modo"] == "suma" or c["modo"] == "mediana":
+                    v = num(campo(props, c["campo"]))
+                    if v is None or v <= 0:
+                        continue
+                    valores[b].append(v)
+                    continue
+                cuenta[b] += 1
+                if c["grupo"]:
+                    g = campo(props, c["grupo"])[:60] or "Sin dato"
+                    porgrupo[b][g] = porgrupo[b].get(g, 0) + 1
+                if c["modo"] == "puntos":
+                    p = {"n": campo(props, c["n"] + NOMBRES)[:90], "d": campo(props, c["d"] + DIRECCIONES)[:90], "e": campo(props, c["e"])[:120]}
+                    feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(x, 5), round(y, 5)]},
+                                  "properties": {k: v for k, v in p.items() if v}})
+            if c["modo"] in ("suma", "mediana"):
+                usados = sum(len(v) for v in valores.values())
+                if not usados:
+                    raise RuntimeError(f"no encontré el campo numérico ({', '.join(c['campo'])})")
+                for n in nombres_b:
+                    vs = valores[n]
+                    stats[n][cid] = (round(sum(vs)) if c["modo"] == "suma" else round(statistics.median(vs), 1)) if vs else None
+                total = usados
+            else:
+                total = sum(cuenta.values())
+                if not total:
+                    raise RuntimeError("0 puntos dentro de la Ciudad")
+                for n in nombres_b:
+                    stats[n][cid] = cuenta[n]
+                if c["grupo"]:
+                    tot = {}
+                    for n in nombres_b:
+                        for g, k in porgrupo[n].items():
+                            tot[g] = tot.get(g, 0) + k
+                    top = [g for g, _ in sorted(tot.items(), key=lambda t: -t[1])[:8]]
+                    grupos[cid] = {"top": top, "barrios": {n: {g: porgrupo[n].get(g, 0) for g in top} for n in nombres_b}}
+            if feats:
+                json.dump({"type": "FeatureCollection", "features": feats},
+                          open(os.path.join(DATA, cid + ".geojson"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+            info = {"id": cid, "tema": c["tema"], "label": c["label"], "modo": c["modo"], "n": total,
+                    "fuente": "https://data.buenosaires.gob.ar/dataset/" + c["ds"], "recurso": url.rsplit("/", 1)[-1]}
+            if feats:
+                info["archivo"] = cid + ".geojson"
+            if c["unidad"]:
+                info["unidad"] = c["unidad"]
+            if c["nota"]:
+                info["nota"] = c["nota"]
+            if c["grupo"] and cid in grupos:
+                info["grupos"] = True
+            capas.append(info)
+            print(f"ok   {cid}: {total} ({c['modo']}, {tipo}); sin coordenadas {sin_coord}, fuera {fuera}")
+        except Exception as e:
             print(f"FALLA {cid}: {e}", file=sys.stderr)
             if cid in previas:
                 capas.append(previas[cid])
+    # superficie, siempre
     man["capas"] = capas
     man["actualizado"] = datetime.date.today().isoformat()
     json.dump(man, open(man_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(stats, open(stats_path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(grupos, open(grupos_path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
 
 if __name__ == "__main__":
     main()

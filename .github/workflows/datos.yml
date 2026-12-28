@@ -17,6 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Bajar capas de BA Data
+        timeout-minutes: 60
         run: python3 scripts/actualizar_datos.py
       - name: Guardar cambios
         run: |
