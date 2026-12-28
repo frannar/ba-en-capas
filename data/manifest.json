@@ -6,7 +6,7 @@
    "tema": "Transporte",
    "label": "Estaciones de subte",
    "archivo": "subte.geojson",
-   "n": 89,
+   "n": 90,
    "fuente": "https://data.buenosaires.gob.ar/dataset/subte-estaciones"
   },
   {
@@ -14,7 +14,7 @@
    "tema": "Transporte",
    "label": "Estaciones de tren",
    "archivo": "tren.geojson",
-   "n": 43,
+   "n": 49,
    "fuente": "https://data.buenosaires.gob.ar/dataset/estaciones-ferrocarril"
   },
   {
@@ -46,7 +46,7 @@
    "tema": "Salud",
    "label": "Farmacias",
    "archivo": "farmacias.geojson",
-   "n": 1236,
+   "n": 1240,
    "fuente": "https://data.buenosaires.gob.ar/dataset/farmacias"
   },
   {
@@ -70,7 +70,7 @@
    "tema": "Ambiente",
    "label": "Espacios verdes",
    "archivo": "verdes.geojson",
-   "n": 2173,
+   "n": 2176,
    "fuente": "https://data.buenosaires.gob.ar/dataset/espacios-verdes"
   },
   {
