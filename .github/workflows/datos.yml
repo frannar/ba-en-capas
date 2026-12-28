@@ -1,0 +1,31 @@
+name: Actualizar datos de la Ciudad
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"   # lunes 6:00 en Buenos Aires
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bajar capas de BA Data
+        run: python3 scripts/actualizar_datos.py
+      - name: Guardar cambios
+        run: |
+          if git diff --quiet -- data; then
+            echo "Sin cambios en los datos"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "Datos de la Ciudad actualizados $(date -u +%F)"
+          git push

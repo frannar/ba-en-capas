@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buenos Aires en capas</title>
+<meta name="description" content="Mapa de capas de la Ciudad de Buenos Aires: barrios pintados según datos abiertos, búsqueda por dirección y comercios, gastronomía y servicios de OpenStreetMap en vivo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<header>
+<h1>Buenos Aires en capas</h1>
+<p class="lede">Buscá una dirección o tocá el mapa para ver la ficha de esa zona. Pintá los 48 barrios con un dato, prendé capas de la Ciudad y, de cerca, mirá lo que hay en cada cuadra según OpenStreetMap.</p>
+<form id="buscar" class="search" role="search">
+<label for="q" class="lab">Dirección o lugar</label>
+<div class="sbox"><input id="q" name="q" type="search" autocomplete="street-address" placeholder="Ej.: Corrientes 3400"><button type="submit">Buscar</button></div>
+<ul id="resultados" class="results" aria-live="polite"></ul>
+</form>
+</header>
+<main>
+<div class="layout">
+<div>
+<div id="map" role="application" aria-label="Mapa de la Ciudad de Buenos Aires"></div>
+<div class="legend" id="legend"></div>
+<div class="lab" id="pintarLab">Pintar barrios por</div>
+<div class="seg" id="pintar" role="group" aria-labelledby="pintarLab"></div>
+<label class="tog"><input type="checkbox" id="porkm"> Por km² (densidad)</label>
+<div class="lab">Capas de la Ciudad</div>
+<div class="chips" id="chips"></div>
+<div class="lab">En vivo, de OpenStreetMap <span class="hint" id="vivoHint">Acercate al mapa para verlas</span></div>
+<div class="chips" id="vivo"></div>
+<p class="estado" id="estado" aria-live="polite"></p>
+</div>
+<div class="card" id="card"><div class="empty">Buscá una dirección o tocá un barrio del mapa para ver su ficha.</div></div>
+</div>
+<section class="cat">
+<h2>Qué datos hay</h2>
+<p class="note">Las capas marcadas como cargadas ya están en el mapa. Las de la Ciudad se actualizan solas una vez por semana desde BA Data. Las demás existen y van entrando de a poco.</p>
+<div class="grid" id="temas"></div>
+</section>
+</main>
+<footer id="pie"></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

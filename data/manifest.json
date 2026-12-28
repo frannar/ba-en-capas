@@ -1,0 +1,37 @@
+{
+ "actualizado": "2026-12-27",
+ "capas": [
+  {
+   "id": "subte",
+   "tema": "Transporte",
+   "label": "Estaciones de subte",
+   "archivo": "subte.geojson",
+   "n": 90,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/subte-estaciones"
+  },
+  {
+   "id": "tren",
+   "tema": "Transporte",
+   "label": "Estaciones de tren",
+   "archivo": "tren.geojson",
+   "n": 43,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/estaciones-ferrocarril"
+  },
+  {
+   "id": "hospitales",
+   "tema": "Salud",
+   "label": "Hospitales públicos",
+   "archivo": "hospitales.geojson",
+   "n": 36,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/hospitales"
+  },
+  {
+   "id": "cesac",
+   "tema": "Salud",
+   "label": "Centros de salud (CeSAC)",
+   "archivo": "cesac.geojson",
+   "n": 50,
+   "fuente": "https://data.buenosaires.gob.ar/dataset/centros-salud-accion-comunitaria-cesac"
+  }
+ ]
+}
