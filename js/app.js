@@ -96,11 +96,11 @@
   L.control.zoom({ position: 'topright' }).addTo(map);
   let base = null;
   try {
-    if (L.maplibreGL && window.maplibregl && maplibregl.supported && maplibregl.supported()) {
+    if (L.maplibreGL && window.maplibregl) {
       base = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Datos de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
     }
   } catch (e) { base = null; }
-  if (!base) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Esri, HERE, Garmin, © colaboradores de OpenStreetMap' }).addTo(map);
+  if (!base) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 19, attribution: 'Esri, HERE, Garmin, © colaboradores de OpenStreetMap' }).addTo(map);
   if (vista) map.setView([vista[0], vista[1]], vista[2]); else map.fitBounds([[-34.705, -58.531], [-34.527, -58.335]], { padding: [10, 10] });
   map.createPane('barrios').style.zIndex = 350;
   map.createPane('lineas').style.zIndex = 420;
