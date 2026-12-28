@@ -37,15 +37,11 @@ CAPAS = [
     C("universidades", "universidades", "Educación", "Universidades", n=["universidad", "nombre", "unidad_academica"], e=["unidad_academica", "regimen"]),
     C("bibliotecas", "bibliotecas", "Cultura", "Bibliotecas", e=["tipo"]),
     C("cultura", "espacios-culturales", "Cultura", "Espacios culturales", e=["funcion_principal", "subcategoria", "tipo"]),
-    C("museos", "museos", "Cultura", "Museos"),
-    C("teatros", "salas-de-teatro", "Cultura", "Teatros"),
     C("deporte", "polideportivos", "Deporte", "Polideportivos"),
-    C("clubes", "clubes-de-barrio", "Deporte", "Clubes de barrio"),
     # Transporte
     C("subte", "subte-estaciones", "Transporte", "Estaciones de subte", pista="estaciones_de_subte", n=["estacion"], d=["linea"]),
-    C("tren", "estaciones-ferrocarril", "Transporte", "Estaciones de tren", pista="estaciones", d=["linea"], e=["ramal"]),
+    C("tren", "estaciones-ferrocarril", "Transporte", "Estaciones de tren", pista="estaciones_ferroviarias", d=["linea"], e=["ramal"]),
     C("colectivos", "colectivos-paradas", "Transporte", "Paradas de colectivo", "conteo", grupo=[]),
-    C("metrobus", "metrobus-estaciones", "Transporte", "Estaciones de Metrobus", e=["metrobus", "corredor"]),
     C("ecobici", "estaciones-bicicletas-publicas", "Transporte", "Estaciones de Ecobici", e=["anclajes"]),
     # Salud
     C("hospitales", "hospitales", "Salud", "Hospitales públicos", pista="hospitales", e=["tipo", "especialid"]),
@@ -55,21 +51,17 @@ CAPAS = [
     C("gastronomia", "oferta-establecimientos-gastronomicos", "Comercio", "Locales gastronómicos", e=["categoria", "tipo"]),
     C("bancos", "bancos", "Comercio", "Bancos", n=["nombre", "banco", "entidad"]),
     C("cajeros", "cajeros-automaticos", "Comercio", "Cajeros automáticos", n=["banco", "nombre"], e=["red"]),
-    C("habilitaciones", "habilitaciones-aprobadas", "Comercio", "Habilitaciones aprobadas", "conteo",
-      grupo=["rubro", "rubros", "descripcion_rubro", "tipo_actividad", "actividad"]),
     C("usos", "relevamiento-usos-suelo", "Comercio", "Locales relevados (usos del suelo)", "conteo",
-      grupo=["tipo2", "tipo1", "rubro", "uso"], nota="Relevamiento de usos del suelo"),
-    C("ferias", "ferias", "Comercio", "Ferias"),
+      grupo=["tipo2", "tipo1", "rubro", "uso"], nota="Relevamiento de usos del suelo 2022-2024; cada fila es un local o parcela"),
     C("locales_venta", "locales-en-venta", "Inmuebles", "Precio de locales en venta", "mediana",
-      campo=["preciousd", "precio_usd", "precio_dolares", "dolares", "precio"], unidad="USD"),
-    C("alquiler_m2", "alquileres", "Inmuebles", "Alquiler de departamentos", "mediana",
-      campo=["precio_m2", "preciom2", "precio_por_m2", "precio", "valor"], unidad="$"),
+      campo=["usdm2", "preciousd", "precio_usd", "precio"], unidad="USD por m²", nota="Avisos de venta, último año publicado"),
     # Ambiente
-    C("verdes", "espacios-verdes", "Ambiente", "Espacios verdes", n=["nombre", "nom_mapa"], d=["ubicacion"], e=["clasificac"]),
+    C("verdes", "espacios-verdes", "Ambiente", "Espacios verdes", n=["nombre_ev", "nombre", "nom_mapa"], d=["ubicacion"], e=["tipo_ev", "clasificac"]),
+    C("verde_m2", "espacios-verdes", "Ambiente", "Superficie verde", "suma", campo=["superficie", "area"], unidad="m²"),
     C("arboles", "arbolado-publico-lineal", "Ambiente", "Árboles en veredas", "conteo",
       grupo=["nombre_cientifico", "nombre_cie", "especie", "nombre_com"]),
     C("anegamiento", "sitios-posibles-anegamiento", "Ambiente", "Sitios con riesgo de anegamiento"),
-    C("puntosverdes", "puntos-verdes", "Ambiente", "Puntos verdes (reciclaje)", e=["materiales"]),
+    C("puntosverdes", "puntos-verdes", "Ambiente", "Puntos verdes (reciclaje)", pista=".geojson", e=["materiales"]),
     # Seguridad
     C("comisarias", "comisarias-policia-ciudad", "Seguridad", "Comisarías"),
     C("delitos", "delitos", "Seguridad", "Delitos denunciados", "conteo",
@@ -96,7 +88,7 @@ def elegir(res, pista):
             continue
         txt = u + " " + (r.get("name") or "").lower()
         anios = [int(a) for a in re.findall(r"(?<!\d)(20[0-3]\d)(?!\d)", txt)]
-        cand.append(((pista in u) if pista else True, max(anios) if anios else 0, tipo == "geojson", r["url"], tipo))
+        cand.append(((pista in u.rsplit("/", 1)[-1]) if pista else True, max(anios) if anios else 0, tipo == "geojson", r["url"], tipo))
     if not cand:
         return None, None
     cand.sort(reverse=True)
@@ -165,9 +157,13 @@ def desde_csv(txt):
                 if x is not None and y is not None:
                     break
         if x is None or y is None:
-            m = re.search(r"POINT\s*\(\s*(-?[\d.]+)\s+(-?[\d.]+)", " ".join(str(v) for v in lp.values()))
-            if m:
-                x, y = float(m.group(1)), float(m.group(2))
+            w = lp.get("wkt") or lp.get("geometry") or lp.get("geom") or ""
+            if not w:
+                w = next((str(v) for v in lp.values() if re.match(r"\s*(MULTI)?(POINT|POLYGON|LINESTRING)", str(v))), "")
+            pares = re.findall(r"(-?\d+\.\d+)\s+(-?\d+\.\d+)", w)
+            if pares:
+                xs = [float(a) for a, _ in pares]; ys = [float(b) for _, b in pares]
+                x, y = sum(xs) / len(xs), sum(ys) / len(ys)
         if x is not None and y is not None and -35 < x < -34 and -59 < y < -58:  # columnas al revés
             x, y = y, x
         out.append((f, (x, y) if x is not None and y is not None else None))
@@ -193,6 +189,13 @@ def dist_borde(x, y, anillo):
     return best
 
 
+def norma(t):
+    t = str(t or "").upper().strip()
+    for a, b in (("Á", "A"), ("É", "E"), ("Í", "I"), ("Ó", "O"), ("Ú", "U"), ("Ü", "U"), ("Ñ", "N")):
+        t = t.replace(a, b)
+    return re.sub(r"[^A-Z0-9 ]", "", t).replace("MONSERRAT", "MONTSERRAT")
+
+
 class Barrios:
     def __init__(self, gj):
         self.items = []
@@ -203,6 +206,11 @@ class Barrios:
             xs = [p[0] for r in anillos for p in r]; ys = [p[1] for r in anillos for p in r]
             self.items.append((f["properties"]["nombre"], anillos, (min(xs), min(ys), max(xs), max(ys))))
         self.cache = {}
+        self.por_nombre = {norma(n): n for n, _, _ in self.items}
+
+    def por_campo(self, props):
+        v = campo(props, ["barrio", "barrios_", "barrio_", "nombre_barrio"])
+        return self.por_nombre.get(norma(v)) if v else None
 
     def donde(self, x, y, props=None):
         k = (round(x, 4), round(y, 4))
@@ -253,17 +261,21 @@ def main():
             porgrupo = {n: {} for n in nombres_b}
             feats = []
             sin_coord = fuera = 0
+            if items:
+                print(f"     ejemplo: {str(list(items[0][0].items())[:12])[:300]} -> {items[0][1]}")
             for props, xy in items:
-                if not xy or xy[0] is None:
-                    sin_coord += 1
-                    continue
-                x, y = xy
-                if not (-58.6 < x < -58.2 and -34.75 < y < -34.5):
-                    fuera += 1
-                    continue
-                b = barrios.donde(x, y, props)
+                b = None
+                if xy and xy[0] is not None and -58.6 < xy[0] < -58.2 and -34.75 < xy[1] < -34.5:
+                    x, y = xy
+                    b = barrios.donde(x, y, props)
+                else:
+                    xy = None
+                    b = barrios.por_campo(props)  # sin coordenadas: uso el campo barrio
                 if not b:
-                    fuera += 1
+                    if xy:
+                        fuera += 1
+                    else:
+                        sin_coord += 1
                     continue
                 if c["modo"] == "suma" or c["modo"] == "mediana":
                     v = num(campo(props, c["campo"]))
@@ -275,7 +287,7 @@ def main():
                 if c["grupo"]:
                     g = campo(props, c["grupo"])[:60] or "Sin dato"
                     porgrupo[b][g] = porgrupo[b].get(g, 0) + 1
-                if c["modo"] == "puntos":
+                if c["modo"] == "puntos" and xy:
                     p = {"n": campo(props, c["n"] + NOMBRES)[:90], "d": campo(props, c["d"] + DIRECCIONES)[:90], "e": campo(props, c["e"])[:120]}
                     feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(x, 5), round(y, 5)]},
                                   "properties": {k: v for k, v in p.items() if v}})
