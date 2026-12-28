@@ -1,0 +1,109 @@
+tejido.zip pesa 168706392
+-rw-r--r-- 1 runner runner 168706392 Dec 28 12:44 tejido.zip
+-rw-rw-r-- 1 runner runner 237111626 Jan 20  2021 t/tejido/tejido.dbf
+-rw-rw-r-- 1 runner runner 145 Jan 20  2021 t/tejido/tejido.prj
+-rw-rw-r-- 1 runner runner 11093028 Jan 20  2021 t/tejido/tejido.shx
+-rw-rw-r-- 1 runner runner 329036308 Jan 20  2021 t/tejido/tejido.shp
+INFO: Open of `t/tejido/tejido.shp'
+      using driver `ESRI Shapefile' successful.
+
+Layer name: tejido
+Metadata:
+  DBF_DATE_LAST_UPDATE=2021-01-20
+Geometry: Polygon
+Feature Count: 1386616
+Extent: (-58.530415, -34.700150) - (-58.335709, -34.531811)
+Layer SRS WKT:
+GEOGCRS["WGS 84",
+    DATUM["World Geodetic System 1984",
+        ELLIPSOID["WGS 84",6378137,298.257223563,
+            LENGTHUNIT["metre",1]]],
+    PRIMEM["Greenwich",0,
+        ANGLEUNIT["degree",0.0174532925199433]],
+    CS[ellipsoidal,2],
+        AXIS["latitude",north,
+            ORDER[1],
+            ANGLEUNIT["degree",0.0174532925199433]],
+        AXIS["longitude",east,
+            ORDER[2],
+            ANGLEUNIT["degree",0.0174532925199433]],
+    ID["EPSG",4326]]
+Data axis to CRS axis mapping: 2,1
+id: Integer64 (10.0)
+smp: String (50.0)
+consolidad: Integer (1.0)
+altura: Real (24.15)
+altos: Integer64 (10.0)
+origen: String (25.0)
+tipo: String (25.0)
+fuente: String (25.0)
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/apertura.csv | Datos cuatrimestrales de las aperturas por rubro en cada zona.
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/cierre.csv | Datos cuatrimestrales de los cierres por rubro en cada zona.
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/demografia.csv | Datos socio-demográficos por zona.
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/rubros.csv | Muestra los indicadores por zona como la apertura, el cierre y el riesgo de abrir un local.
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/zonas.csv | Características de las zonas como por ej. población que trabaja, población que reside, alquileres y/o venta de inmuebles, etc.
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/zonas-moc.zip | Archivo shapefile de las zonas de la Ciudad.
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/zonas-moc.geojson | Archivo geojson de los polígonos de las zonas del Mapa de Oportunidades Comerciales
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/COMERCIOS.TXT | Indicadores del Mapa de Oportunidades Comerciales actualizados para 2019.
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/apertura.xlsx | Datos cuatrimestrales de las aperturas por rubro en cada zona.
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/cierre.xlsx | Datos cuatrimestrales de los cierres por rubro en cada zona.
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/demografia.xlsx | Datos socio-demográficos por zona.
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/rubros.xlsx | Muestra los indicadores por zona como la apertura, el cierre y el riesgo de abrir un local.
+(ver menos)
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/innovacion-transformacion-digital/mapa-oportunidades-comerciales-moc/zonas.xlsx | Características de las zonas como por ej. población que trabaja, población que reside, alquileres y/o venta de inmuebles, etc.
+--- apertura.csv
+-rw-r--r-- 1 runner runner 166454 Dec 28 12:47 apertura.csv
+RUBRO;MOC_ZONAS_ID;AÑO;CUATRIMESTRE;NIVEL
+BARES Y CAFES;161;2016;3;1
+COMIDA AL PASO;161;2016;2;1
+--- cierre.csv
+-rw-r--r-- 1 runner runner 99182 Dec 28 12:47 cierre.csv
+RUBRO;MOC_ZONAS_ID;AÑO;CUATRIMESTRE;NIVEL
+BARES Y CAFES;4;2016;3;1
+BARES Y CAFES;18;2016;1;1
+--- demografia.csv
+-rw-r--r-- 1 runner runner 70750 Dec 28 12:47 demografia.csv
+MOC_DEMOGRAFIA_ID;MOC_ZONAS_ID;PK_RANGO_ETARIO_ID;PK_GENERO_ID;POBLACION_VIVIENTE;POBLACION_TRABAJADORA;RANGO_ETARIO;GENERO
+1;1;6;0;504;374;[60-INF);H
+2;1;1;0;338;61;[10-20);H
+--- rubros.csv
+-rw-r--r-- 1 runner runner 327917 Dec 28 12:47 rubros.csv
+MOC_RUBROS_ID;MOC_ZONAS_ID;RUBRO;NIVEL_RIESGO;FACTURACION_PROM_ACTUAL;INDICE_CRECIMIENTO;INDICE_ESTABILIDAD;INDICE_APERTURA;INDICE_CIERRE;INDICE_SUPERVIVENCIA;IND_AP_ACT_VS_IND_AP_ANIO_ANT;IND_CL_ACT_VS_IND_CL_ANIO_ANT;SUP_MENOS_1;SUP_ENTRE_1_Y_2;SUP_ENTRE_2_Y_3;SUP_ENTRE_3_Y_4;SUP_ENTRE_4_Y_5;SUP_MAS_5;FACTURACION_PROM_ANIO_ANT;NIVEL_LOCALES;INDICE_CIERRE_ANIO_ANT;INDICE_APERTURA_ANIO_ANT
+1;1;INSUMOS PARA EL HOGAR;5;1;3;1;0.00;16.67;0.00;-100.00;0.00;0.00;10.00;45.00;15.00;0.00;30.00;2;1;16.67;16.67
+2;2;INSUMOS PARA EL HOGAR;NULL;NULL;NULL;NULL;0.00;0.00;NULL;NULL;NULL;NULL;NULL;NULL;NULL;NULL;NULL;NULL;NULL;NULL;NULL
+--- zonas.csv
+-rw-r--r-- 1 runner runner 31269 Dec 28 12:47 zonas.csv
+MOC_ZONAS_ID;PK_TIEMPO_ID;POBLACION_FLOTANTE;POBLACION_VIVIENTE;POBLACION_TRABAJADORA;CANTIDAD_HOGARES;PRECIO_PROMEDIO_ALQUILER_LOCAL;PRECIO_MAX_ALQUILER_LOCAL;PRECIO_MIN_ALQUILER_LOCAL;SUPERFICIE_M2_PROMEDIO_ALQUILER;SUPERFICIE_M2_MAX_ALQUILER;SUPERFICIE_M2_MIN_ALQUILER;RUBRO_PREDOMINANTE;FACTURACION_PROM_RUBRO_PREDOMINANTE;FACTURACION_PROM_RUBRO_MENOS_PREDOMINANTE;RUBRO_MENOS_PREDOMINANTE;PRECIO_PROMEDIO_VENTA_LOCAL;PRECIO_MAX_VENTA_LOCAL;PRECIO_MIN_VENTA_LOCAL;SUPERFICIE_M2_PROMEDIO_VENTA;SUPERFICIE_M2_MAX_VENTA;SUPERFICIE_M2_MIN_VENTA;NIVEL_LOCALES_RUBRO_PREDOMINANTE;NIVEL_LOCALES_RUBRO_ME
+1;591673;3;6726;3732;2465;58128.80;162999.60;26000.00;322.26;1809.50;123.10;RESTAURANTES;5;1;HELADERIAS;1144213.52;2800000.00;25000.00;4918.06;7857.10;2720.60;1;1;2017-07-01 00:00:00.000
+2;591673;5;589;348;255;34854.58;47068.93;20401.40;167.54;188.28;145.72;COMIDA AL PASO;5;1;VETERINARIA;NULL;NULL;NULL;NULL;NULL;NULL;1;1;2017-07-01 00:00:00.000
+--- zonas-moc.geojson
+-rw-r--r-- 1 runner runner 764104 Dec 28 12:48 zonas-moc.geojson
+{
+"type": "FeatureCollection",
+"name": "zonas-moc",
+--- COMERCIOS.TXT
+-rw-r--r-- 1 runner runner 3163875 Dec 28 12:48 COMERCIOS.TXT
+PERIODO	ID_ZONA	RUBRO	NIVEL_RIESGO	APERTURAS	CIERRES	SUPERVIVENCIA	PROMEDIO_VENTAS	NIVEL_CRECIMIENTO	NIVEL_ESTABILIDAD	CANTIDAD_LOCALES	SUPERV_MENOS_1	SUPERV_ENTRE_1_Y_2	SUPERV_ENTRE_2_Y_3	SUPERV_ENTRE_3_Y_4	SUPERV_ENTRE_4_Y_5	SUPERV_MAS_5	ANIO_ANTERIOR	PROMEDIO_VENTAS_ANIO_ANTERIOR	APERTURAS_ANIO_ANTERIOR	CIERRES_ANIO_ANTERIOR	TENDENCIA_APERTURAS	TENDENCIA_CIERRES
+Enero - Abril 2016	1	Bares y Cafés	2	.00	.00	.00	1		3	2	.00	100.00	.00	.00	.00	.00						
+Enero - Abril 2016	1	Carnes y Verduras	1	3.57	.00	100.00	3		4	1	3.57	.00	.00	.00	21.43	75.00						
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/direccion-general-de-estadisticas-y-censos/registro-temperatura-ciudad/historico_temperaturas.csv | Registro de temperaturas máximas, medias y mínimas en la Ciudad dividido por mes y año
+https://cdn.buenosaires.gob.ar/datosabiertos/datasets/direccion-general-de-estadisticas-y-censos/registro-temperatura-ciudad/historico_temperaturas.xlsx | Registro de temperaturas máximas, medias y mínimas en la Ciudad dividido por mes y año
+--- historico_temperaturas.csv
+-rw-r--r-- 1 runner runner 9676 Dec 28 12:48 historico_temperaturas.csv
+anio,mes,temperatura_maxima,temperatura_minima,temperatura_media
+1991,1,28.4,19.8,24
+1991,2,27.8,17.8,22.9
+total 197796
+drwxr-xr-x  2 runner runner     4096 Dec 28 12:48 .
+drwxr-xr-x 11 runner runner     4096 Dec 28 12:43 ..
+-rw-r--r--  1 runner runner   492965 Dec 28 12:48 COMERCIOS.TXT.gz
+-rw-r--r--  1 runner runner    16258 Dec 28 12:47 apertura.csv.gz
+-rw-r--r--  1 runner runner     9871 Dec 28 12:47 cierre.csv.gz
+-rw-r--r--  1 runner runner    23150 Dec 28 12:47 demografia.csv.gz
+-rw-r--r--  1 runner runner     3005 Dec 28 12:48 historico_temperaturas.csv.gz
+-rw-r--r--  1 runner runner    71140 Dec 28 12:47 rubros.csv.gz
+-rw-r--r--  1 runner runner 94371840 Dec 28 12:48 tejido.gpkg.gz.paa
+-rw-r--r--  1 runner runner 94371840 Dec 28 12:48 tejido.gpkg.gz.pab
+-rw-r--r--  1 runner runner 12899085 Dec 28 12:48 tejido.gpkg.gz.pac
+-rw-r--r--  1 runner runner   249214 Dec 28 12:48 zonas-moc.geojson.gz
+-rw-r--r--  1 runner runner     9845 Dec 28 12:47 zonas.csv.gz
