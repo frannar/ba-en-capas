@@ -100,6 +100,17 @@ def dentro(x, y, anillo):
             c = not c
     return c
 
+def dist_borde(x, y, anillo):
+    """Distancia aproximada en metros de un punto al borde de un anillo."""
+    kx, ky = 91700.0, 110570.0
+    best = float("inf")
+    for (x1, y1), (x2, y2) in zip(anillo, anillo[1:] + anillo[:1]):
+        ax, ay, bx, by, px, py = x1 * kx, y1 * ky, x2 * kx, y2 * ky, x * kx, y * ky
+        dx, dy = bx - ax, by - ay
+        t = 0 if dx == dy == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+        best = min(best, ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5)
+    return best
+
 def main():
     barrios = json.load(open(os.path.join(DATA, "barrios.geojson"), encoding="utf-8"))
     anillos = []
@@ -126,6 +137,8 @@ def main():
                 items = [(f.get("properties") or {}, centro(f.get("geometry") or {})) for f in gj.get("features", [])]
             else:
                 items = desde_csv(get(url))
+            if items:
+                print(f"     campos de {cid}: {sorted(items[0][0].keys())[:40]}")
             feats = []
             cuenta = {n: 0 for n, _ in anillos}
             for props, xy in items:
@@ -135,6 +148,9 @@ def main():
                 if not (-58.6 < x < -58.2 and -34.75 < y < -34.5):
                     continue
                 barrio = next((n for n, rs in anillos if any(dentro(x, y, r) for r in rs)), None)
+                if not barrio:
+                    d, n = min((dist_borde(x, y, r), n) for n, rs in anillos for r in rs)
+                    barrio = n if d < 300 else None
                 if not barrio:  # fuera de la Ciudad (por ejemplo, estaciones del conurbano)
                     continue
                 cuenta[barrio] += 1
