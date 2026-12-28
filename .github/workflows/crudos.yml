@@ -1,0 +1,23 @@
+name: Bajar datos crudos de los estudios
+on:
+  push:
+    branches: [estudios]
+    paths: [scripts/bajar_crudos.sh]
+permissions:
+  contents: write
+jobs:
+  crudos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq gdal-bin osmium-tool
+      - run: bash scripts/bajar_crudos.sh > registro.txt 2>&1 || true
+      - name: Guardar en la rama temporal crudos-tmp
+        run: |
+          mkdir -p /tmp/s && mv registro.txt crudos /tmp/s/ && cd /tmp/s
+          git init -q -b crudos-tmp
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Datos crudos (rama temporal)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" crudos-tmp
