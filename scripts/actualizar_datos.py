@@ -164,6 +164,15 @@ def desde_csv(txt):
             if pares:
                 xs = [float(a) for a, _ in pares]; ys = [float(b) for _, b in pares]
                 x, y = sum(xs) / len(xs), sum(ys) / len(ys)
+        def arregla(v, ent):  # "-583.711.538" -> -58.3711538 (puntos de miles mal puestos)
+            if v is None or abs(v) < 180:
+                return v
+            dig = re.sub(r"\D", "", str(v))
+            return float(("-" if v < 0 else "") + dig[:ent] + "." + dig[ent:]) if len(dig) > ent else None
+        if x is not None and y is not None:
+            raw_x = next((lp[k] for k, _ in PARES if k in lp), None); raw_y = next((lp[k2] for _, k2 in PARES if k2 in lp), None)
+            if abs(x) >= 180 or abs(y) >= 180:
+                x, y = arregla(-abs(float(re.sub(r"[^\d]", "", str(raw_x)) or 0)), 2), arregla(-abs(float(re.sub(r"[^\d]", "", str(raw_y)) or 0)), 2)
         if x is not None and y is not None and -35 < x < -34 and -59 < y < -58:  # columnas al revés
             x, y = y, x
         out.append((f, (x, y) if x is not None and y is not None else None))
