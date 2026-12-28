@@ -26,3 +26,11 @@ y abrir http://localhost:8000.
 - Datos de la Ciudad: BA Data, Gobierno de la Ciudad de Buenos Aires, licencia CC-BY 2.5 AR.
 - Mapa base: © colaboradores de OpenStreetMap.
 - Búsqueda: Nominatim. Capas en vivo: Overpass API.
+
+## Estudios (carpeta `estudios/`)
+
+Atlas de 23 estudios a nivel manzana, calle y edificio. Es una página estática: `index.html`, `estudios.js` (textos, colores y resultados de cada estudio), `app.js` (mapa y panel), `datos/` y `paquetes/`.
+
+Para rehacer los datos: correr la acción "Bajar datos crudos de los estudios" (deja todo en la rama `crudos-tmp`) y después, con `CRUDOS` apuntando a esa carpeta, `scripts/calculo_base.py`, `calculo_capas.py`, `calculo_salida.py`, `simular.py` y `empaquetar.py`, en ese orden.
+
+Supuestos: un piso = 3 m; caminata a 4,5 km/h por la red de OpenStreetMap; población del censo 2010; la tormenta y el corte de calle son modelos con supuestos, no mediciones. Las calles de OpenStreetMap se usan bajo licencia ODbL. MapLibre GL JS, licencia BSD.

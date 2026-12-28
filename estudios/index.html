@@ -1,167 +1,28 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buenos Aires en capas</title>
-<meta name="claude:search" content="Estudios urbanos de la Ciudad de Buenos Aires en mapas interactivos: ciudad de 15 minutos, caminata al subte y densidad de locales gastronómicos. Fondo bordó, ventana de código con la pregunta y el resultado, y mapa de hexágonos en tonos crema, naranja y bordó.">
+<meta name="claude:search" content="Atlas interactivo de la Ciudad de Buenos Aires con más de veinte estudios urbanos: pisos por edificio, sombra según la hora, subte a pie, ciudad de 15 minutos, locales por rubro, árboles, ruido y más. Permite buscar una dirección, comparar dos y armar un mapa propio. Fondo bordó, ventana con la pregunta y el resultado, y mapa grande en tonos crema, naranja y bordó.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&family=Roboto:ital,wght@0,400;0,500;0,800;1,400&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--bg:#2c1c21;--bar:#4a343a;--ink:#f3e3d0;--mut:#c9b3a6;--hot:#e58a5a;--line:#8d7469;--map:#fffdfa}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:17px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
-button,a{color:inherit;font:inherit}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.app{display:grid;grid-template-columns:minmax(0,34rem) minmax(0,1fr);gap:16px 36px;padding:28px 36px;min-height:100vh;min-height:100dvh;align-content:start;grid-template-rows:auto auto auto 1fr;grid-template-areas:"nav mapa" "marca mapa" "term mapa" "txt mapa"}
-.marca{grid-area:marca;font-style:italic;color:var(--mut);margin:0}
-.term{grid-area:term;border:2px solid var(--ink);border-radius:12px;overflow:hidden;font:14px/1.55 "Roboto Mono",monospace}
-.term header{background:var(--bar);border-bottom:2px solid var(--ink);padding:7px 14px;display:flex;align-items:center;gap:7px;font-family:Roboto,sans-serif}
-.term header i{width:12px;height:12px;border:2px solid var(--ink);border-radius:50%}
-.term header span{flex:1;text-align:center;padding-right:50px}
-.term>div{padding:12px 16px;border-top:1px solid var(--line)}
-.term header+div{border-top:0}
-.term pre{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
-#res b{display:block;color:var(--hot);font-weight:500}
-.txt{grid-area:txt}
-h1{font-size:clamp(34px,3.6vw,50px);line-height:1.04;font-weight:800;text-transform:uppercase;margin:0 0 12px;text-wrap:balance}
-.txt p{margin:0;max-width:62ch}.txt .ojo{color:var(--mut);font-size:15px;margin-top:10px}
-.ops{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.ops button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:8px;background:none;cursor:pointer}
-.ops button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
-nav{grid-area:nav;justify-content:space-between;display:flex;align-items:center;gap:14px}
-nav .fl{width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:22px;cursor:pointer}
-nav ol{display:flex;gap:4px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
-nav ol button{min-height:44px;padding:0 10px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);cursor:pointer;font-size:15px}
-nav ol button[aria-current=true]{color:var(--ink);border-color:var(--hot)}
-.mapa{grid-area:mapa;position:sticky;top:28px;height:calc(100dvh - 56px);display:flex;flex-direction:column;gap:8px;margin:0 0 calc(56px - 100dvh)}
-.lienzo{position:relative;flex:1;background:var(--map);border-radius:8px;overflow:hidden;color:#2c1c21}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#enc{pointer-events:none}
-#ley{position:absolute;right:12px;bottom:42px;color:#2c1c21;background:#fffdfaee;padding:10px 12px;border-radius:6px;font-size:14px;line-height:1.6;pointer-events:none}
-#ley b{display:block}#ley span{display:flex;align-items:center;gap:8px}#ley i{width:15px;height:15px;flex:none}
-.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}
-.zoom button{width:44px;height:44px;border:0;border-radius:6px;background:#2c1c21;color:#f3e3d0;font-size:22px;cursor:pointer}
-#tip{position:absolute;pointer-events:none;background:#2c1c21;color:#f3e3d0;padding:8px 11px;border-radius:6px;font-size:14px;line-height:1.4;max-width:230px;display:none}
-#tip b{display:block}
-figcaption{font-size:14px;color:var(--mut);text-align:right}
-@media(max-width:900px){body{font-size:16px}.app{display:flex;flex-direction:column;padding:16px;gap:14px;min-height:0}.mapa{position:static;height:auto;margin:0}.lienzo{flex:none;height:min(105vw,62vh)}.term{font-size:13px}nav{gap:4px}nav ol button{padding:0 6px;font-size:14px}nav .fl{width:44px;height:44px;flex:none}#ley{position:static;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;padding:8px 12px}#ley b{width:100%}canvas{touch-action:pan-y}}
-</style></head><body>
-<main class="app">
-<nav aria-label="Estudios"><button class="fl" id="ant" aria-label="Estudio anterior">‹</button><ol id="ind"></ol><button class="fl" id="sig" aria-label="Estudio siguiente">›</button></nav>
-<p class="marca" id="marca">Cargando los datos de la Ciudad…</p>
-<section class="term" aria-label="Pregunta, código y resultado"><header><i></i><i></i><i></i><span id="herr"></span></header>
-<div><pre id="preg"></pre></div><div><pre id="cod"></pre></div><div id="res" aria-live="polite"></div></section>
-<figure class="mapa"><div class="lienzo"><canvas id="c" role="img" aria-label="Mapa de la Ciudad de Buenos Aires"></canvas><canvas id="enc" aria-hidden="true"></canvas>
-<div class="zoom"><button id="mas" aria-label="Acercar">+</button><button id="menos" aria-label="Alejar">−</button></div><div id="tip"></div></div><div id="ley"></div><figcaption id="pie"></figcaption></figure>
-<section class="txt"><h1 id="tit"></h1><p id="des"></p><div class="ops" id="ops"></div><p class="ojo" id="ojo"></p></section>
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="estilo.css">
+</head><body>
+<header class="top"><strong>Buenos Aires en capas</strong>
+<form id="fb" role="search" autocomplete="off"><input id="q" type="search" placeholder="Buscá una dirección: Corrientes 3400" aria-label="Buscar una dirección"><ul id="sug"></ul></form>
+<div class="acc"><button id="bcomp">Comparar</button><button id="bshare">Compartir</button></div></header>
+<main>
+<nav aria-label="Estudios"><button class="fl" id="ant" aria-label="Estudio anterior">‹</button><button id="abrir" aria-expanded="false"><span id="cual"></span><small id="pos"></small></button><button class="fl" id="sig" aria-label="Estudio siguiente">›</button></nav>
+<div id="indice" hidden></div>
+<section class="panel">
+<div class="term" aria-label="Pregunta, código y resultado"><header><i></i><i></i><i></i><span id="herr"></span></header>
+<div><pre id="preg"></pre></div><div><pre id="cod"></pre></div><div id="res" aria-live="polite">Cargando los datos…</div></div>
+<h1 id="tit"></h1><p id="des"></p><div id="ops"></div><p class="ojo" id="ojo"></p>
+<div id="ficha"></div>
+</section>
+<figure><div class="lienzo"><div id="map"></div><div id="aviso" hidden></div><div id="tip"></div></div><div id="ley"></div>
+<figcaption>Datos: BA Data (CC-BY 2.5 AR) y © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Formato inspirado en «Claude for Urbanism», de <a href="https://www.instagram.com/p/DhbedzHCtLc/">@abhinavbwj</a>.</figcaption></figure>
 </main>
-<script>
-{
-const $=i=>document.getElementById(i),R=['#2a1420','#741a3a','#c0562f','#e3a765','#f3ddb3'],n1=v=>v.toLocaleString('es-AR',{maximumFractionDigits:1}),n0=v=>v.toLocaleString('es-AR');
-const NEC={comer:'Dónde comer',farmacia:'Farmacia',escuela:'Escuela',salud:'Hospital o CeSAC',plaza:'Plaza o parque',subte:'Subte'},K=Object.keys(NEC);
-const LIN={A:'#18a9d6',B:'#e30613',C:'#0067b1',D:'#00965e',E:'#6c2c91',H:'#d9ab00'};
-const LEJOS='Los minutos salen de la línea recta por 1,3, a 75 metros por minuto. Todavía no siguen las calles ni cuentan barreras como vías o autopistas.';
-let D,N,E=0,op={},v={k:1,x:0,y:0},W,H,sel=-1;
-const pct=f=>{let c=0;for(let i=0;i<N;i++)if(f(i))c++;return c/N*100};
-const cuantas=(i,t)=>K.reduce((s,k)=>s+(D.mins[k][i]<=t*2),0);
-const S=[
-{id:'quince',corto:'15 minutos',herr:'Claude + BA Data',marca:'Comida, farmacia, escuela, salud, plaza y subte, a pie.',
- preg:'> ¿Qué parte de Buenos Aires tiene las seis cosas\n  de todos los días a 15 minutos a pie? ¿Y a 5?',
- cod:'for k, q in LUGARES.items():\n    d, _ = cKDTree(q).query(P)\n    mins[k] = d * 1.3 / 75\ntodas = (T <= t).all(0).mean() * 100',
- tit:'La ciudad de 15 minutos',ops:{5:'5 minutos',10:'10 minutos',15:'15 minutos'},def:'15',
- des:'Desde cada punto de la Ciudad se busca lo más cercano de cada cosa. Lo que más falta es el subte; después, un hospital o centro de salud público.',
- ojo:LEJOS+' Dónde comer usa el listado oficial de locales gastronómicos. Las plazas se miden hasta su centro.',
- col:(i,o)=>{const c=cuantas(i,+o);return c>5?0:c>4?1:c>3?2:c>2?3:4},ley:o=>['A '+o+' minutos',['Las 6','5','4','3','2 o menos']],
- res:o=>[`Las seis a ${o} minutos: ${n1(pct(i=>cuantas(i,+o)==6))}% de la Ciudad`,...K.map(k=>[k,pct(i=>D.mins[k][i]<=o*2)]).sort((a,b)=>a[1]-b[1]).slice(0,2).map(([k,p])=>`${NEC[k]}: ${n1(p)}%`)],
- tip:(i,o)=>`${cuantas(i,+o)} de 6 a ${o} minutos`+K.filter(k=>D.mins[k][i]>o*2).map(k=>`<br>Lejos: ${NEC[k][0].toLowerCase()+NEC[k].slice(1)} (${min(k,i)})`).join('')},
-{id:'subte',corto:'Al subte',herr:'Claude + BA Data',marca:'Cuánto se camina hasta la estación más cercana.',
- preg:'> Mostrame cuánto se tarda a pie hasta el subte.\n  ¿Qué parte de la Ciudad queda a más de 15 minutos?',
- cod:'d, _ = cKDTree(LUGARES["subte"]).query(P)\nmins["subte"] = d * 1.3 / 75\nlejos = (mins["subte"] > 15).mean() * 100',
- tit:'Caminata al subte',des:'Lo oscuro es lo que queda lejos. El sur y el oeste casi no tienen estaciones: son los lugares para mirar primero qué colectivo o tren los cubre.',ojo:LEJOS+' Se mide hasta la estación, no hasta cada boca.',lin:1,
- col:i=>{const m=D.mins.subte[i]/2;return m<=5?4:m<=10?3:m<=15?2:m<=30?1:0},ley:()=>['Minutos a pie',['Más de 30','15 a 30','10 a 15','5 a 10','Hasta 5']],
- res:()=>[`A más de 15 minutos: ${n1(pct(i=>D.mins.subte[i]>30))}% de la Ciudad`,`A 5 minutos o menos: ${n1(pct(i=>D.mins.subte[i]<=10))}%`],
- tip:i=>{let b,m=1/0;for(const e of D.est){const d=(e[0]-X(i))**2+(e[1]-Y(i))**2;if(d<m){m=d;b=e}}return `${min('subte',i)} hasta ${esc(b[2])}`}},
-{id:'gastronomia',corto:'Dónde se come',herr:'Claude + BA Data',marca:'Densidad de locales gastronómicos.',
- preg:'> Buscá todos los locales gastronómicos de la Ciudad\n  y mostrame dónde se amontonan.',
- cod:'v[ii] += np.exp(-((P[ii] - (x, y)) ** 2)\n                .sum(1) / (2 * s * s))\ncuadro = Counter((x // 250, y // 250) for x, y in q)',
- tit:'Dónde se amontonan',ops:{todos:'Todos',restaurante:'Restaurantes',cafe:'Cafés',bar:'Bares'},def:'todos',
- des:'Cambiá el rubro y compará. Sirve para ver dónde ya hay mucha competencia y dónde casi no hay oferta.',
- ojo:'Es el listado que publica la Ciudad: puede tener locales cerrados y le faltan los más nuevos.',calor:1,
- col:(i,o)=>(D.dens[o].v.charCodeAt(i)-35)/80,ley:()=>['Locales cerca',['Máximo','','','','Mínimo']],
- res:o=>[`${n0(D.dens[o].n)} locales`,`Cuadrado de 250 m con más: ${D.dens[o].pico}, en ${D.dens[o].barrio}`],
- tip:(i,o)=>`${Math.round((D.dens[o].v.charCodeAt(i)-35)/.8)}% del punto más denso`}
-];
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),min=(k,i)=>D.mins[k][i]>198?'más de 99 min':Math.ceil(D.mins[k][i]/2)+' min';
-const A=()=>D.paso*Math.sqrt(3)/2,X=i=>(D.ij[2*i]+(D.ij[2*i+1]%2)/2)*D.paso,Y=i=>D.ij[2*i+1]*A();
-const c=$('c'),g=c.getContext('2d'),px=x=>x*v.k+v.x,py=y=>H-(y*v.k+v.y);
-const mix=t=>{t=Math.min(1,Math.max(0,t))**.7;const st=['#fffdfa','#f3ddb3','#e3a765','#c0562f','#741a3a','#2a1420'],p=t*5,a=Math.min(4,p|0),h=s=>[1,3,5].map(q=>parseInt(s.substr(q,2),16)),u=h(st[a]),w=h(st[a+1]);return `rgb(${u.map((z,q)=>z+(w[q]-z)*(p-a)|0)})`};
-let L=[0,0,1,1];
-function encuadre(){const m=innerWidth>900?24:14;v.k=Math.min((W-2*m)/(L[2]-L[0]),(H-2*m)/(L[3]-L[1]));v.x=(W-(L[0]+L[2])*v.k)/2;v.y=(H-(L[1]+L[3])*v.k)/2;v.min=v.k}
-// Los hexágonos se pintan una vez en una imagen (foto) y al mover el mapa solo se desplaza esa imagen.
-// De cerca, donde la imagen se vería borrosa, se dibujan únicamente las celdas visibles.
-const Q=()=>Math.min(2,devicePixelRatio||1),FK=.13,foto=document.createElement('canvas'),fg=foto.getContext('2d'),enc=$('enc'),eg=enc.getContext('2d');
-let nc,idx,tono,pal,bordes,rutas;
-const celda=(i,j)=>i<0||j<0||i>=nc||j*nc+i>=idx.length?-1:idx[j*nc+i];
-function preparar(){nc=0;let nf=0;for(let i=0;i<N;i++){nc=Math.max(nc,D.ij[2*i]+1);nf=Math.max(nf,D.ij[2*i+1]+1)}
- idx=new Int32Array(nc*nf).fill(-1);for(let i=0;i<N;i++)idx[D.ij[2*i+1]*nc+D.ij[2*i]]=i;
- const tr=(p,r)=>r.forEach((q,j)=>p[j?'lineTo':'moveTo'](q[0],q[1]));
- bordes=new Path2D;for(const b of D.barrios)for(const a of b.r){tr(bordes,a);bordes.closePath()}
- rutas=D.lineas.map(l=>{const p=new Path2D;tr(p,l.p);return [p,LIN[l.l]||'#333']});
- g.font='500 13px Roboto,sans-serif';for(const b of D.barrios)b.t=g.measureText(b.n).width/2+4;
- tono=new Uint8Array(N)}
-function hexes(ctx,lista,fx,fy,k){const r=D.paso/Math.sqrt(3)*k+.3,hw=D.paso/2*k+.3,gr=[];
- for(const i of lista){const x=fx(X(i)),y=fy(Y(i)),p=gr[tono[i]]||=new Path2D;p.moveTo(x,y-r);p.lineTo(x+hw,y-r/2);p.lineTo(x+hw,y+r/2);p.lineTo(x,y+r);p.lineTo(x-hw,y+r/2);p.lineTo(x-hw,y-r/2);p.closePath()}
- gr.forEach((p,j)=>{ctx.fillStyle=pal[j];ctx.fill(p)})}
-function fotografiar(){const s=S[E],o=op[s.id];pal=s.calor?Array.from({length:41},(_,j)=>mix(j/40)):R;
- for(let i=0;i<N;i++)tono[i]=s.calor?Math.round(s.col(i,o)*40):s.col(i,o);
- foto.width=(L[2]-L[0]+400)*FK;foto.height=(L[3]-L[1]+400)*FK;
- hexes(fg,Array.from({length:N},(_,i)=>i),x=>(x-L[0]+200)*FK,y=>(L[3]+200-y)*FK,FK)}
-function dib(){
- const q=Q(),s=S[E];g.setTransform(q,0,0,q,0,0);g.fillStyle='#fffdfa';g.fillRect(0,0,W,H);
- const a=A(),i0=Math.floor(-v.x/v.k/D.paso)-1,i1=Math.ceil((W-v.x)/v.k/D.paso)+1,j0=Math.floor(-v.y/v.k/a)-1,j1=Math.ceil((H-v.y)/v.k/a)+1;
- if((i1-i0)*(j1-j0)<3500){const li=[];for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const n=celda(i,j);if(n>=0)li.push(n)}hexes(g,li,px,py,v.k)}
- else g.drawImage(foto,px(L[0]-200),py(L[3]+200),foto.width/FK*v.k,foto.height/FK*v.k);
- g.lineJoin='round';g.setTransform(q*v.k,0,0,-q*v.k,q*v.x,q*(H-v.y));
- g.strokeStyle=s.calor?'#2c1c2055':'#fffdfacc';g.lineWidth=1/v.k;g.stroke(bordes);
- if(s.lin)for(const [p,k] of rutas)for(const [w,z] of [[6,'#fffdfa'],[3,k]]){g.lineWidth=w/v.k;g.strokeStyle=z;g.stroke(p)}
- g.setTransform(q,0,0,q,0,0);
- if(s.lin){const p=new Path2D;for(const e of D.est){const x=px(e[0]),y=py(e[1]);p.moveTo(x+3,y);p.arc(x,y,3,0,7)}g.fillStyle='#2c1c21';g.fill(p);g.lineWidth=1.2;g.strokeStyle='#fffdfa';g.stroke(p)}
- g.font='500 13px Roboto,sans-serif';g.textAlign='center';g.lineWidth=3.5;g.strokeStyle='#fffdfa';g.fillStyle='#2c1c21';const oc=[];
- for(const b of D.barrios){const x=px(b.c[0]),y=py(b.c[1]),w=b.t;if(x<-w||y<-9||x>W+w||y>H+15||w*2>b.w*v.k*1.05||oc.some(z=>Math.abs(z[0]-x)<z[2]+w&&Math.abs(z[1]-y)<17))continue;oc.push([x,y,w]);g.strokeText(b.n,x,y);g.fillText(b.n,x,y)}
- anillo()}
-function anillo(){const q=Q();eg.setTransform(q,0,0,q,0,0);eg.clearRect(0,0,W,H);if(sel<0)return;
- eg.beginPath();eg.arc(px(X(sel)),py(Y(sel)),Math.max(7,D.paso/Math.sqrt(3)*v.k),0,7);eg.lineWidth=5;eg.strokeStyle='#fffdfa';eg.stroke();eg.lineWidth=2.5;eg.strokeStyle='#2c1c21';eg.stroke()}
-let pend;const pedir=()=>{pend||=requestAnimationFrame(()=>{pend=0;dib()})};
-function ver(n,hash=1){E=(n+S.length)%S.length;const s=S[E];sel=-1;$('tip').style.display='none';
- $('marca').textContent=s.marca;$('herr').textContent=s.herr;$('preg').textContent=s.preg;$('cod').textContent=s.cod;$('tit').textContent=s.tit;$('des').textContent=s.des;$('ojo').textContent=s.ojo;
- $('ops').innerHTML=Object.entries(s.ops||{}).map(([k,t])=>`<button data-o="${k}">${t}</button>`).join('');
- [...$('ind').querySelectorAll('button')].forEach((b,j)=>b.setAttribute('aria-current',j==E));
- if(hash)try{history.replaceState(null,'','#'+s.id)}catch{}
- pone()}
-function pone(){const s=S[E],o=op[s.id];$('ops').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o==o));
- const [a,...z]=s.res(o);$('res').innerHTML=`<b>${esc(a)}</b>${z.map(esc).join('<br>')}`;
- const [t,ls]=s.ley(o);$('ley').innerHTML=`<b>${t}</b>`+ls.map((x,j)=>`<span><i style="background:${R[j]}"></i>${x}</span>`).join('');
- $('pie').textContent='Buenos Aires. Datos: BA Data, licencia CC-BY 2.5 AR.';fotografiar();pedir()}
-function zoom(f,x=W/2,y=H/2){const k=Math.max(v.min,Math.min(v.min*14,v.k*f));f=k/v.k;v.x=x-(x-v.x)*f;v.y=(H-y)-((H-y)-v.y)*f;v.k=k;if(k==v.min)encuadre();pedir()}
-function marca(x,y){let b=-1,m=(D.paso*1.2)**2;const a=(x-v.x)/v.k,z=(H-y-v.y)/v.k,j0=Math.round(z/A()),i0=Math.round(a/D.paso);
- for(let j=j0-2;j<=j0+2;j++)for(let i=i0-2;i<=i0+2;i++){const n=celda(i,j);if(n<0)continue;const d=(X(n)-a)**2+(Y(n)-z)**2;if(d<m){m=d;b=n}}
- if(b==sel)return;sel=b;const t=$('tip');if(b<0)t.style.display='none';else{t.innerHTML=`<b>${esc(D.barrios[D.b[b]].n)}</b>`+S[E].tip(b,op[S[E].id]);t.style.display='block';t.style.left=Math.max(6,Math.min(W-t.offsetWidth-6,x+14))+'px';t.style.top=(y+t.offsetHeight+20>H?Math.max(6,y-t.offsetHeight-12):y+14)+'px'}anillo()}
-const P=new Map;let mov=0;
-c.onpointerdown=e=>{P.set(e.pointerId,[e.offsetX,e.offsetY]);mov=0;c.setPointerCapture(e.pointerId)};
-c.onpointermove=e=>{const a=P.get(e.pointerId),n=[e.offsetX,e.offsetY];if(!a){if(e.pointerType=='mouse')marca(...n);return}
- if(P.size==2){const o=[...P].find(p=>p[0]!=e.pointerId)[1];zoom(Math.hypot(n[0]-o[0],n[1]-o[1])/(Math.hypot(a[0]-o[0],a[1]-o[1])||1),(n[0]+o[0])/2,(n[1]+o[1])/2)}
- else if(v.k>v.min){v.x+=n[0]-a[0];v.y-=n[1]-a[1];$('tip').style.display='none';pedir()}
- mov+=Math.hypot(n[0]-a[0],n[1]-a[1]);P.set(e.pointerId,n)};
-c.onpointerup=e=>{P.delete(e.pointerId);if(mov<6)marca(e.offsetX,e.offsetY)};c.onpointercancel=e=>P.delete(e.pointerId);
-c.onpointerleave=e=>{if(e.pointerType=='mouse')marca(-1e6,-1e6)};
-c.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
-$('mas').onclick=()=>zoom(1.6);$('menos').onclick=()=>zoom(1/1.6);$('ant').onclick=()=>ver(E-1);$('sig').onclick=()=>ver(E+1);
-$('ops').onclick=e=>{const b=e.target.closest('button');if(b){op[S[E].id]=b.dataset.o;sel=-1;$('tip').style.display='none';pone()}};
-$('ind').innerHTML=S.map(s=>`<li><button>${s.corto}</button></li>`).join('');[...$('ind').querySelectorAll('button')].forEach((b,j)=>b.onclick=()=>ver(j));
-addEventListener('keydown',e=>{if(e.key=='ArrowRight')ver(E+1);if(e.key=='ArrowLeft')ver(E-1)});
-S.forEach(s=>op[s.id]=s.def);const deHash=()=>Math.max(0,S.findIndex(s=>'#'+s.id==location.hash));
-fetch('datos.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;N=D.b.length;
- const xs=[],ys=[];for(const b of D.barrios){const r=b.r.reduce((a,z)=>a.length>z.length?a:z);const x=r.map(p=>p[0]),y=r.map(p=>p[1]);b.w=Math.max(...x)-Math.min(...x);let a=0,cx=0,cy=0;r.forEach((p,j)=>{const w=r[(j+1)%r.length],f=p[0]*w[1]-w[0]*p[1];a+=f;cx+=(p[0]+w[0])*f;cy+=(p[1]+w[1])*f});b.c=[cx/3/a,cy/3/a];xs.push(...x);ys.push(...y)}
- L=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
- const ro=new ResizeObserver(()=>{W=c.clientWidth;H=c.clientHeight;const q=Q();c.width=enc.width=W*q;c.height=enc.height=H*q;encuadre();dib()});W=c.clientWidth;H=c.clientHeight;preparar();encuadre();ver(deHash(),0);ro.observe(c);addEventListener('hashchange',()=>ver(deHash(),0));document.fonts?.ready.then(()=>{preparar();fotografiar();pedir()})
-}).catch(()=>{$('marca').textContent='No se pudieron cargar los datos. Recargá la página.'});
-}
-</script></body></html>
+<dialog id="dlg"><button class="cerrar" id="cerrar" aria-label="Cerrar">×</button><div id="dc"></div></dialog>
+<script src="lib/maplibre-gl.js"></script>
+<script src="estudios.js"></script><script src="app.js"></script>
+</body></html>

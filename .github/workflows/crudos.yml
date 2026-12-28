@@ -1,8 +1,6 @@
 name: Bajar datos crudos de los estudios
 on:
-  push:
-    branches: [estudios]
-    paths: [scripts/bajar_crudos.sh]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -12,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -yq gdal-bin osmium-tool
-      - run: bash scripts/bajar_crudos.sh > registro.txt 2>&1 || true
+      - run: (bash scripts/bajar_crudos.sh; bash scripts/bajar_crudos_2.sh) > registro.txt 2>&1 || true
       - name: Guardar en la rama temporal crudos-tmp
         run: |
           mkdir -p /tmp/s && mv registro.txt crudos /tmp/s/ && cd /tmp/s
