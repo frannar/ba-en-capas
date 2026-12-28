@@ -103,3 +103,8 @@ table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
   .tabs{position:static}
   .color,.tab{padding-left:14px;padding-right:14px}
 }
+.dato{padding:9px 10px;margin:0 -10px;border-radius:8px;cursor:pointer}
+.dato:hover{background:var(--soft)}
+.dato-h{display:flex;justify-content:space-between;gap:10px}
+.dato-h span{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dato-t{font-size:12.5px;margin-top:2px}

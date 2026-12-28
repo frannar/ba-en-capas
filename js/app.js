@@ -43,7 +43,7 @@
 
   // indicadores: cada capa + superficie
   const IND = capas.filter(c => B.some(b => b.s[c.id] != null)).map(c => ({
-    id: c.id, label: c.label, tema: c.tema, modo: c.modo, unidad: c.unidad,
+    id: c.id, label: c.label, tema: c.tema, modo: c.modo, unidad: c.unidad, k: c.modo === 'suma' && c.id !== 'poblacion' ? 1 : 10000,
     medidas: c.modo === 'mediana' ? ['valor'] : c.id === 'poblacion' ? ['total', 'km2'] : hayPob ? ['total', 'km2', 'hab'] : ['total', 'km2']
   }));
   IND.push({ id: 'area', label: 'Superficie', tema: 'Barrio', modo: 'area', unidad: 'km²', medidas: ['valor'] });
@@ -53,7 +53,7 @@
     const v = crudo(i, b);
     if (v == null) return null;
     if (m === 'km2') return area(b) ? v / area(b) : null;
-    if (m === 'hab') return pob(b) ? v / pob(b) * 10000 : null;
+    if (m === 'hab') return pob(b) ? v / pob(b) * i.k : null;
     return v;
   }
   function ciudad(i, m) { // valor de la Ciudad entera, comparable con el del barrio
@@ -61,14 +61,14 @@
     if (i.id === 'area') return sumB('area') / B.length;
     const t = sumB(i.id);
     if (m === 'km2') return t / sumB('area');
-    if (m === 'hab') return sumB('poblacion') ? t / sumB('poblacion') * 10000 : null;
+    if (m === 'hab') return sumB('poblacion') ? t / sumB('poblacion') * i.k : null;
     return t / B.length;
   }
-  const unidadDe = (i, m) => m === 'km2' ? (i.id === 'poblacion' ? 'hab. por km²' : 'por km²') : m === 'hab' ? 'cada 10.000 hab.' : (i.unidad || '');
+  const unidadDe = (i, m) => m === 'km2' ? (i.id === 'poblacion' ? 'hab. por km²' : (i.unidad ? i.unidad + ' ' : '') + 'por km²') : m === 'hab' ? (i.k === 1 ? (i.unidad || '') + ' por habitante' : 'cada 10.000 hab.') : (i.unidad || '');
 
   // ---------- estado en la dirección
   const def = IND.find(i => i.id === 'poblacion') || IND[0];
-  const state = { pintar: def.id, medida: def.medidas.includes('km2') ? 'km2' : def.medidas[0], on: new Set(), vivo: new Set(), sel: null, pt: null, tab: 'zona' };
+  const state = { pintar: def.id, medida: def.medidas.includes('km2') ? 'km2' : def.medidas[0], on: new Set(capaPorId.subte ? ['subte'] : []), vivo: new Set(), sel: null, pt: null, tab: 'zona' };
   function leerHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     const i = IND.find(x => x.id === h.get('pintar'));
@@ -138,7 +138,7 @@
     const ticks = [ok[0]].concat(cortes, [ok[ok.length - 1]]);
     $('legend').innerHTML = `<div class="bar">${RAMP.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="ticks">${[ticks[0], ticks[2], ticks[4], ticks[5]].map(auto).map(t => `<span>${t}</span>`).join('')}</div><div class="cap">${esc(i.label)}${unidadDe(i, m) ? ', ' + esc(unidadDe(i, m)) : ''}. Cada color agrupa un quinto de los barrios.</div>`;
     $('pintar').value = i.id;
-    $('medida').innerHTML = ['total', 'km2', 'hab', 'valor'].filter(x => i.medidas.includes(x)).map(x => `<button type="button" data-m="${x}" aria-pressed="${x === m}">${MEDIDA[x]}</button>`).join('');
+    $('medida').innerHTML = ['total', 'km2', 'hab', 'valor'].filter(x => i.medidas.includes(x)).map(x => `<button type="button" data-m="${x}" aria-pressed="${x === m}">${x === 'hab' && i.k === 1 ? 'Por habitante' : MEDIDA[x]}</button>`).join('');
     $('medida').querySelectorAll('button').forEach(bt => bt.onclick = () => { state.medida = bt.dataset.m; pintar(); render(); guardarHash(); });
     ranking();
   }
@@ -278,20 +278,30 @@
   }
   function vistaCiudad() {
     const tot = sumB('poblacion'), sup = sumB('area');
-    return `<h2>Ciudad de Buenos Aires</h2><p class="sub">48 barrios y 15 comunas. Buscá una dirección o tocá un barrio para ver su ficha.</p>
-      <div class="kpis"><div class="kpi"><b>${tot ? fmt(tot) : '–'}</b><span>habitantes</span></div><div class="kpi"><b>${fmt(sup, 1)}</b><span>km²</span></div><div class="kpi"><b>${IND.length - 1}</b><span>datos por barrio</span></div></div>
-      <h3>Totales de la Ciudad</h3><table class="t"><tbody>${IND.filter(i => i.modo === 'puntos' || i.modo === 'conteo').map(i => `<tr><td>${esc(i.label)}</td><td>${fmt(sumB(i.id))}</td></tr>`).join('')}</tbody></table>`;
+    const bloques = Object.entries(temasDe).filter(([t]) => t !== 'Barrio').map(([t, is]) => `<h3>${esc(t)}</h3>` + is.map(i => {
+      const m = i.medidas.includes('hab') ? 'hab' : i.medidas[0];
+      const top = B.map(b => ({ b, v: valor(i, b, m) })).filter(r => r.v != null).sort((a, z) => z.v - a.v).slice(0, 3);
+      const total = i.modo === 'mediana' ? auto(ciudad(i, 'valor')) + ' ' + esc(i.unidad || '') : fmt(sumB(i.id)) + (i.unidad ? ' ' + esc(i.unidad) : '');
+      return `<div class="dato" data-id="${esc(i.id)}" data-m="${m}"><div class="dato-h"><b>${esc(i.label)}</b><span>${total}</span></div><div class="dato-t">Más ${i.modo === 'mediana' ? 'caros' : 'altos'} ${m === 'hab' ? '(' + esc(unidadDe(i, m)) + ')' : m === 'km2' ? '(por km²)' : ''}: ${top.map(r => `${esc(r.b.n)} <span class="muted">${auto(r.v)}</span>`).join(' · ')}</div></div>`;
+    }).join('')).join('');
+    return `<h2>Ciudad de Buenos Aires</h2><p class="sub">Tocá un dato para pintar el mapa con él, o buscá una dirección para ver la ficha de esa zona.</p>
+      <div class="kpis"><div class="kpi"><b>${tot ? fmt(tot) : '–'}</b><span>habitantes</span></div><div class="kpi"><b>${fmt(sup, 1)}</b><span>km²</span></div><div class="kpi"><b>${IND.length - 1}</b><span>datos por barrio</span></div></div>${bloques}`;
   }
   function render() {
     const el = $('card');
-    if (state.sel == null || state.sel < 0) { el.innerHTML = (state.pt ? '<p class="empty">Ese punto queda fuera de los barrios de la Ciudad.</p>' : '') + vistaCiudad(); return; }
+    if (state.sel == null || state.sel < 0) {
+      el.innerHTML = (state.pt ? '<p class="empty">Ese punto queda fuera de los barrios de la Ciudad.</p>' : '') + vistaCiudad();
+      el.querySelectorAll('.dato').forEach(d => d.onclick = () => { state.pintar = d.dataset.id; state.medida = d.dataset.m; pintar(); guardarHash(); });
+      return;
+    }
     const b = B[state.sel], medTasa = hayPob ? 'hab' : 'km2';
     const filas = Object.entries(temasDe).filter(([t]) => t !== 'Barrio').map(([t, is]) => {
       const rows = is.map(i => {
         const tot = crudo(i, b);
         if (i.modo === 'mediana') return `<tr><td>${esc(i.label)}<br><span class="muted">${esc(i.unidad || '')}, mediana</span></td><td>${auto(tot)}</td><td>–</td><td>${vsCiudad(tot, ciudad(i, 'valor'), i)}</td><td class="muted">${puesto(i, b, 'valor') ? puesto(i, b, 'valor') + '.º' : '–'}</td></tr>`;
         const m = i.id === 'poblacion' ? 'km2' : medTasa, tasa = valor(i, b, m);
-        return `<tr><td>${esc(i.label)}</td><td>${fmt(tot)}</td><td>${auto(tasa)}</td><td>${vsCiudad(tasa, ciudad(i, m), i)}</td><td class="muted">${puesto(i, b, m) ? puesto(i, b, m) + '.º' : '–'}</td></tr>`;
+        const nota = i.id === 'poblacion' ? '<br><span class="muted">tasa: hab. por km²</span>' : i.k === 1 ? `<br><span class="muted">tasa: ${esc(i.unidad)} por habitante</span>` : '';
+        return `<tr><td>${esc(i.label)}${nota}</td><td>${fmt(tot)}</td><td>${auto(tasa)}</td><td>${vsCiudad(tasa, ciudad(i, m), i)}</td><td class="muted">${puesto(i, b, m) ? puesto(i, b, m) + '.º' : '–'}</td></tr>`;
       }).join('');
       return `<tr><th colspan="5" style="text-align:left;padding-top:14px">${esc(t)}</th></tr>${rows}`;
     }).join('');
