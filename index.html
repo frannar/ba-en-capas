@@ -26,11 +26,11 @@
 <div>
 <div id="map" role="application" aria-label="Mapa de la Ciudad de Buenos Aires"></div>
 <div class="legend" id="legend"></div>
-<div class="lab" id="pintarLab">Pintar barrios por</div>
-<div class="seg" id="pintar" role="group" aria-labelledby="pintarLab"></div>
+<label class="lab" for="pintar">Pintar barrios por</label>
+<select id="pintar" class="sel"></select>
 <label class="tog"><input type="checkbox" id="porkm"> Por km² (densidad)</label>
 <div class="lab">Capas de la Ciudad</div>
-<div class="chips" id="chips"></div>
+<div id="chips"></div>
 <div class="lab">En vivo, de OpenStreetMap <span class="hint" id="vivoHint">Acercate al mapa para verlas</span></div>
 <div class="chips" id="vivo"></div>
 <p class="estado" id="estado" aria-live="polite"></p>

@@ -33,7 +33,6 @@
   }
   const capas = man.capas;
   const capaData = {};
-  await Promise.all(capas.map(c => get(c.archivo).then(g => { capaData[c.id] = g.features; }).catch(() => { capaData[c.id] = []; })));
   const color = (c, i) => COLORES[c.id] || PALETA[i % PALETA.length];
   const B = barriosGJ.features.map(f => ({ n: f.properties.nombre, c: f.properties.comuna, s: stats[f.properties.nombre] || {}, f }));
 
@@ -67,7 +66,7 @@
   const vista = leerHash();
 
   // ---------- mapa
-  const map = L.map('map', { minZoom: 11, maxZoom: 19, zoomSnap: 0.5, maxBounds: [[-34.80, -58.66], [-34.43, -58.22]] });
+  const map = L.map('map', { preferCanvas: true, minZoom: 11, maxZoom: 19, zoomSnap: 0.5, maxBounds: [[-34.80, -58.66], [-34.43, -58.22]] });
   const oscuro = matchMedia('(prefers-color-scheme: dark)').matches;
   L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (oscuro ? 'dark_all' : 'light_all') + '/{z}/{x}/{y}{r}.png', {
     subdomains: 'abcd', maxZoom: 19,
@@ -107,17 +106,24 @@
     });
     const dec = state.km && !i.noDens ? 1 : (i.dec || 0);
     $('legend').innerHTML = `<span>0</span><span class="bar">${RAMP.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${fmt(max, dec)} ${esc(i.unit)}${state.km && !i.noDens ? ' por km²' : ''}</span>`;
-    $('pintar').querySelectorAll('button').forEach(bt => bt.setAttribute('aria-pressed', bt.dataset.id === state.pintar));
+    $('pintar').value = state.pintar;
     $('porkm').checked = state.km; $('porkm').disabled = !!i.noDens;
   }
-  IND.forEach(i => { const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.id = i.id; bt.textContent = i.label; bt.onclick = () => { state.pintar = i.id; pintar(); ficha(); guardarHash(); }; $('pintar').append(bt); });
+  const temasDe = {};
+  capas.forEach(c => (temasDe[c.tema] = temasDe[c.tema] || []).push(c));
+  $('pintar').innerHTML = Object.entries(temasDe).map(([t, cs]) => `<optgroup label="${esc(t)}">${cs.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('')}</optgroup>`).join('') + '<optgroup label="Barrio"><option value="area">Superficie</option></optgroup>';
+  $('pintar').onchange = e => { state.pintar = e.target.value; pintar(); ficha(); guardarHash(); };
   $('porkm').onchange = e => { state.km = e.target.checked; pintar(); ficha(); guardarHash(); };
 
   // ---------- capas de la Ciudad
   const subteDe = d => { const m = String(d || '').toUpperCase().match(/\b([ABCDEH])\b/) || String(d || '').toUpperCase().match(/([ABCDEH])$/); return m ? m[1] : null; };
-  const grupos = {};
-  capas.forEach((c, i) => {
-    const g = L.layerGroup();
+  const grupos = {}, cargando = {};
+  function cargarCapa(c) {
+    if (!cargando[c.id]) cargando[c.id] = get(c.archivo).then(g => { capaData[c.id] = g.features; armarCapa(c, capas.indexOf(c)); }).catch(() => { capaData[c.id] = []; });
+    return cargando[c.id];
+  }
+  function armarCapa(c, i) {
+    const g = grupos[c.id];
     if (c.id === 'subte' && lineas) L.geoJSON(lineas, { pane: 'lineas', style: f => ({ color: SUBTE[f.properties.linea] || '#111', weight: 4, opacity: 0.9 }), interactive: false }).addTo(g);
     (capaData[c.id] || []).forEach(f => {
       const [x, y] = f.geometry.coordinates, p = f.properties;
@@ -130,13 +136,21 @@
       m.bindPopup(`<b>${esc(p.n || c.label)}</b>${p.d ? '<br>' + esc(c.id === 'subte' ? 'Línea ' + (subteDe(p.d) || p.d) : p.d) : ''}${p.e ? '<br>' + esc(p.e) : ''}`);
       m.addTo(g);
     });
-    grupos[c.id] = g;
-    const lb = document.createElement('label');
-    lb.innerHTML = `<input type="checkbox" ${state.on.has(c.id) ? 'checked' : ''}><span class="sw" style="background:${color(c, i)}"></span>${esc(c.label)}`;
-    lb.querySelector('input').onchange = e => { e.target.checked ? state.on.add(c.id) : state.on.delete(c.id); mostrarCapas(); guardarHash(); };
-    $('chips').append(lb);
+  }
+  Object.entries(temasDe).forEach(([t, cs]) => {
+    const box = document.createElement('div'); box.className = 'grupo';
+    box.innerHTML = `<div class="gt">${esc(t)}</div><div class="chips"></div>`;
+    cs.forEach(c => {
+      const i = capas.indexOf(c);
+      grupos[c.id] = L.layerGroup();
+      const lb = document.createElement('label');
+      lb.innerHTML = `<input type="checkbox" ${state.on.has(c.id) ? 'checked' : ''}><span class="sw" style="background:${color(c, i)}"></span>${esc(c.label)} <span class="n">${fmt(c.n || 0)}</span>`;
+      lb.querySelector('input').onchange = e => { e.target.checked ? state.on.add(c.id) : state.on.delete(c.id); mostrarCapas(); guardarHash(); };
+      box.querySelector('.chips').append(lb);
+    });
+    $('chips').append(box);
   });
-  function mostrarCapas() { capas.forEach(c => state.on.has(c.id) ? grupos[c.id].addTo(map) : grupos[c.id].remove()); }
+  function mostrarCapas() { capas.forEach(c => { if (state.on.has(c.id)) { cargarCapa(c); grupos[c.id].addTo(map); } else grupos[c.id].remove(); }); }
 
   // ---------- capas en vivo (OpenStreetMap vía Overpass)
   const vivoGrupo = {}, vivoCuenta = {}, cache = new Map();
@@ -225,8 +239,9 @@
       const v = valor(i, b), p = puesto(i, b), dec = state.km && !i.noDens ? 1 : (i.dec || 0);
       let extra = '';
       if (state.pt && i.id !== 'area') {
+        if (!capaData[i.id]) { const cp = capas.find(x => x.id === i.id); if (cp) cargarCapa(cp).then(ficha); }
         const c = cercano(i.id);
-        if (c) extra = `<div class="d">Más cerca: ${i.id === 'subte' && subteDe(c.p.d) ? `<span class="badge" style="background:${SUBTE[subteDe(c.p.d)]};color:${subteDe(c.p.d) === 'H' ? '#111' : '#fff'}">${subteDe(c.p.d)}</span>` : ''}${esc(c.p.n)}, unos ${walk(c.d)} min a pie (${fmt(Math.max(50, Math.round(c.d / 50) * 50))} m en línea recta)</div>`;
+        if (c) extra = `<div class="d">Más cerca: ${i.id === 'subte' && subteDe(c.p.d) ? `<span class="badge" style="background:${SUBTE[subteDe(c.p.d)]};color:${subteDe(c.p.d) === 'H' ? '#111' : '#fff'}">${subteDe(c.p.d)}</span>` : ''}${esc(c.p.n || c.p.d || i.label)}${c.p.n && c.p.d && i.id !== 'subte' ? ' (' + esc(c.p.d) + ')' : ''}, unos ${walk(c.d)} min a pie (${fmt(Math.max(50, Math.round(c.d / 50) * 50))} m en línea recta)</div>`;
       }
       return `<div class="row"><div class="m">${fmt(v, dec)}${i.id === 'area' ? '<small>km²</small>' : ''}</div><div><div class="k">${esc(i.label)}${state.km && !i.noDens ? ' por km²' : ''}</div><div class="d">Puesto ${p} de ${B.length}</div><div class="rk">${Array.from({ length: 12 }, (_, k) => `<i class="${k < Math.round((B.length - p + 1) / B.length * 12) ? 'on' : ''}"></i>`).join('')}</div>${extra}</div></div>`;
     }).join('');

@@ -12,18 +12,21 @@ DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 UA = {"User-Agent": "ba-en-capas/1.0 (datos abiertos)"}
 
 # id de dataset en BA Data, palabra para elegir el recurso, capa, tema, campos de nombre y dirección
+# (dataset en BA Data, pista para elegir el archivo, id de capa, tema, nombre visible,
+#  campos para el nombre, campos para la dirección, campos para un dato extra)
+# "a+b" junta dos campos, por ejemplo calle y altura.
 CAPAS = [
-    ("subte-estaciones", "estaciones_de_subte", "subte", "Transporte", "Estaciones de subte", ["estacion", "ESTACION"], ["linea", "LINEA"]),
-    ("estaciones-ferrocarril", "estaciones", "tren", "Transporte", "Estaciones de tren", ["nombre"], ["linea"]),
-    ("estaciones-bicicletas-publicas", "", "ecobici", "Transporte", "Estaciones de Ecobici", ["nombre", "name"], ["direccion", "domicilio", "address"]),
-    ("hospitales", "hospitales", "hospitales", "Salud", "Hospitales públicos", ["nombre"], ["dirreccion", "direccion"]),
-    ("centros-salud-accion-comunitaria-cesac", "cesac", "cesac", "Salud", "Centros de salud (CeSAC)", ["nombre"], ["direccion"]),
-    ("farmacias", "", "farmacias", "Salud", "Farmacias", ["nombre", "razon_social", "farmacia"], ["direccion", "domicilio", "calle"]),
-    ("establecimientos-educativos", "", "escuelas", "Gente", "Escuelas", ["nombre", "nombre_est", "nombre_establecimiento"], ["direccion", "dom_edific", "domicilio"]),
-    ("bibliotecas", "", "bibliotecas", "Gente", "Bibliotecas", ["nombre", "biblioteca"], ["direccion", "domicilio"]),
-    ("espacios-verdes", "", "verdes", "Ambiente", "Espacios verdes", ["nombre", "nombre_ev"], ["clasificac", "tipo"]),
-    ("puntos-verdes", "", "puntosverdes", "Ambiente", "Puntos verdes (reciclaje)", ["nombre"], ["direccion", "ubicacion"]),
-    ("comisarias-policia-ciudad", "", "comisarias", "Seguridad", "Comisarías", ["nombre", "comisaria"], ["direccion", "calle"]),
+    ("subte-estaciones", "estaciones_de_subte", "subte", "Transporte", "Estaciones de subte", ["estacion"], ["linea"], []),
+    ("estaciones-ferrocarril", "estaciones", "tren", "Transporte", "Estaciones de tren", ["nombre"], ["linea"], ["ramal"]),
+    ("estaciones-bicicletas-publicas", "", "ecobici", "Transporte", "Estaciones de Ecobici", ["nombre"], ["direccion"], ["anclajes"]),
+    ("hospitales", "hospitales", "hospitales", "Salud", "Hospitales públicos", ["nombre"], ["dirreccion", "direccion"], ["tipo", "especialid"]),
+    ("centros-salud-accion-comunitaria-cesac", "cesac", "cesac", "Salud", "Centros de salud (CeSAC)", ["nombre"], ["direccion"], ["especialid"]),
+    ("farmacias", "", "farmacias", "Salud", "Farmacias", ["nombre", "razon_social"], ["calle_nomb+altura", "direccion"], []),
+    ("establecimientos-educativos", "", "escuelas", "Gente", "Escuelas", ["nombre"], ["dirreccion", "direccion"], ["nivel_moda", "gestion"]),
+    ("bibliotecas", "", "bibliotecas", "Gente", "Bibliotecas", ["nombre"], ["dirreccion", "direccion"], ["tipo"]),
+    ("espacios-verdes", "", "verdes", "Ambiente", "Espacios verdes", ["nombre", "nom_mapa"], ["ubicacion"], ["clasificac"]),
+    ("puntos-verdes", "", "puntosverdes", "Ambiente", "Puntos verdes (reciclaje)", ["nombre"], ["direccion"], ["materiales"]),
+    ("comisarias-policia-ciudad", "", "comisarias", "Seguridad", "Comisarías", ["nombre"], ["direccion", "calle+altura"], []),
 ]
 
 def get(url, binary=False):
@@ -48,9 +51,10 @@ def elegir(res, pista):
 def campo(props, nombres):
     low = {k.lower(): v for k, v in props.items()}
     for n in nombres:
-        v = low.get(n.lower())
-        if v not in (None, ""):
-            return str(v).strip()
+        partes = [low.get(p.lower()) for p in n.split("+")]
+        partes = [str(v).strip() for v in partes if v not in (None, "") and str(v).strip() not in ("", "0")]
+        if partes:
+            return re.sub(r"\s+", " ", " ".join(partes))
     return ""
 
 def centro(geom):
@@ -127,7 +131,7 @@ def main():
         for n, v in json.load(open(stats_path, encoding="utf-8")).items():
             stats.setdefault(n, {}).update(v)
     capas = []
-    for ds, pista, cid, tema, etiqueta, fn, fd in CAPAS:
+    for ds, pista, cid, tema, etiqueta, fn, fd, fe in CAPAS:
         try:
             url, tipo = elegir(recursos(ds), pista)
             if not url:
@@ -148,14 +152,16 @@ def main():
                 if not (-58.6 < x < -58.2 and -34.75 < y < -34.5):
                     continue
                 barrio = next((n for n, rs in anillos if any(dentro(x, y, r) for r in rs)), None)
-                if not barrio:
+                if not barrio and campo(props, ["barrio", "comuna"]):
+                    # cae justo afuera de un contorno simplificado pero la fuente dice que es de la Ciudad
                     d, n = min((dist_borde(x, y, r), n) for n, rs in anillos for r in rs)
                     barrio = n if d < 300 else None
                 if not barrio:  # fuera de la Ciudad (por ejemplo, estaciones del conurbano)
                     continue
                 cuenta[barrio] += 1
                 feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(x, 5), round(y, 5)]},
-                              "properties": {"n": campo(props, fn)[:90], "d": campo(props, fd)[:90]}})
+                              "properties": {k: v for k, v in (("n", campo(props, fn)[:90]), ("d", campo(props, fd)[:90]),
+                                                                 ("e", campo(props, fe)[:120])) if v}})
             if not feats:
                 raise RuntimeError("0 puntos dentro de la Ciudad")
             json.dump({"type": "FeatureCollection", "features": feats},
